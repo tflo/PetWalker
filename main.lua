@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -- Copyright (c) 2022-2026 Thomas Floeren
 
-local _, ns = ...
+local _, A = ...
+local db, dbc = A.db, A.dbc
 
 --[[===========================================================================
 	API
@@ -39,13 +40,13 @@ local C_PlayerInfo_GetGlidingInfo = C_PlayerInfo.GetGlidingInfo
 local GetInstanceInfo = _G.GetInstanceInfo
 local time = _G.time
 
-local debugprint = ns.debugprint
+local debugprint = A.debugprint
 
 --[[===========================================================================
 	Some Variables/Constants/Flags
 ===========================================================================]]--
 
-ns.pool_initialized = false
+A.pool_initialized = false
 --[[ This prevents the "wrong" active pet from being saved. We get a "wrong" pet
 mainly after login, if the game summons the last active pet on this toon,
 instead of the last saved pet in our DB (which can be the last active pet of the
@@ -53,8 +54,8 @@ alt we just logged out). Also when slotting a pet into a team in the Pet Journal
 (slot#1 gets force-summoned). Caution, to not lock out manually summoned pets
 from being saved.
 ]]
-ns.pet_verified = false
-ns.in_battlesleep = false
+A.pet_verified = false
+A.in_battlesleep = false
 -- Last time AutoRestore() was called.
 local time_restore_pet = 0
 -- local time_save_pet = 0 -- What did we use this for? Debugging?
@@ -108,10 +109,10 @@ local nopet_instance_types = {
 -- 	['raid'] = true, -- PvE raid
 }
 
-ns.in_nopet_instance = nil
+A.in_nopet_instance = nil
 
 -- Debug
-ns.time_summonspell = 0
+A.time_summonspell = 0
 
 --[[---------------------------------------------------------------------------
 	Summoning prevention
@@ -131,10 +132,10 @@ end
 local function nopet_instance()
 	local _, type, diff_id = GetInstanceInfo()
 	debugprint('‹nopet_instance()›: type:', type, '; difficulty ID:', diff_id)
-	if type == 'none' or diff_id == 0 or ns.db.instanceMode == 0 then return false end
+	if type == 'none' or diff_id == 0 or db.instanceMode == 0 then return false end
 	if
-		ns.db.instanceMode == 2
-		or ns.db.instanceMode == 1
+		db.instanceMode == 2
+		or db.instanceMode == 1
 			and (nopet_instance_difficulties[diff_id] or nopet_instance_types[type])
 	then
 		return true
@@ -144,16 +145,16 @@ end
 -- To test against if pet-on-back aura is found (AFAIK, only Daisy)
 local function saved_pet_is_backpet()
 	local backpet = 2780 -- Daisy
-	local db = ns.dbc.charFavsEnabled and ns.db.favsOnly and ns.dbc or ns.db
-	return ns.id_to_species(db.recentPets[1]) == backpet
+	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
+	return A.id_to_species(db.recentPets[1]) == backpet
 end
 
 -- To test against if pet-on-shoulder aura is found
 local function saved_pet_is_shoulderpet()
 	local shoulderpets = { 2526, 1997, 2185 } -- Feathers, Crackers, Cap'n Crackers
-	local db = ns.dbc.charFavsEnabled and ns.db.favsOnly and ns.dbc or ns.db
+	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	for _, species in ipairs(shoulderpets) do
-		if ns.id_to_species(db.recentPets[1]) == species then return true end
+		if A.id_to_species(db.recentPets[1]) == species then return true end
 	end
 end
 
@@ -180,7 +181,7 @@ local function stop_auto_summon(now)
 		throttle = 5 -- throttle_reason = 'inair'
 		debugprint 'We are in the air!'
 	elseif InCombatLockdown()
-		or not ns.db.drSummoning and is_skyride_mounted()
+		or not db.drSummoning and is_skyride_mounted()
 		or IsStealthed() -- Includes Hunter Camouflage
 		or C_UnitAuras_GetPlayerAuraBySpellID(32612) -- Mage: Invisibility
 		or C_UnitAuras_GetPlayerAuraBySpellID(110960) -- Mage: Greater Invisibility
@@ -240,7 +241,7 @@ end
 -- Combat check is needed though to not generate errors.
 local function stop_manual_summon()
 	if InCombatLockdown() or is_inair() then
-		ns.msg_manual_summon_stopped()
+		A.msg_manual_summon_stopped()
 		return true
 	end
 end
@@ -279,7 +280,7 @@ local ERROR_TEXT_WRONG_PET_FACTION = 'You are not the right faction for this com
 
 local function is_pet_summonable(guid)
 	local is_summonable, error_num, error_text
-	local species_id = ns.id_to_species(guid)
+	local species_id = A.id_to_species(guid)
 	if species_id and unsummonable_species[species_id] then
 		is_summonable, error_num, error_text = false, EnumPetJournalError.InvalidFaction, ERROR_TEXT_WRONG_PET_FACTION
 	else
@@ -297,23 +298,23 @@ TODO: Rework this function:
 - A nil at index 2 will stop the iteration! --> done
 See https://github.com/tflo/PetWalker/issues/28
 ]]
-function ns.saved_pet_summonability_check() --- After login
+function A.saved_pet_summonability_check() --- After login
 	local priorities, perchar = {}, nil
 
-	if ns.dbc.charFavsEnabled then
+	if dbc.charFavsEnabled then
 		perchar = true
 		priorities = {
-			ns.dbc.recentPets[1],
-			ns.dbc.recentPets[2],
-			ns.db.recentPets[1],
-			ns.db.recentPets[2]
+			dbc.recentPets[1],
+			dbc.recentPets[2],
+			db.recentPets[1],
+			db.recentPets[2]
 		}
 	else
 		priorities = {
-			ns.db.recentPets[1],
-			ns.db.recentPets[2],
-			ns.dbc.recentPets[1],
-			ns.dbc.recentPets[2],
+			db.recentPets[1],
+			db.recentPets[2],
+			dbc.recentPets[1],
+			dbc.recentPets[2],
 		}
 	end
 
@@ -322,13 +323,13 @@ function ns.saved_pet_summonability_check() --- After login
 			local is_summonable, error_num, error_text = is_pet_summonable(guid)
 			if i == 1 then
 				if is_summonable then return end
-				ns.msg_saved_pet_unsummonable(error_text, error_num)
+				A.msg_saved_pet_unsummonable(error_text, error_num)
 			else
 				if is_summonable then
 					if perchar then
-						ns.dbc.recentPets[1] = guid
+						dbc.recentPets[1] = guid
 					else
-						ns.db.recentPets[1] = guid
+						db.recentPets[1] = guid
 					end
 					return
 				end
@@ -337,7 +338,7 @@ function ns.saved_pet_summonability_check() --- After login
 			return
 		end
 	end
-	ns.msg_previous_pet_unsummonable()
+	A.msg_previous_pet_unsummonable()
 	savedpet_is_summonable = false
 end
 
@@ -349,7 +350,7 @@ end
 local function is_excluded_by_species(spec)
 	for _, e in ipairs(excluded_species) do
 		if e == spec then
-			if e ~= 3247 or ns.current_zone == 1970 then -- Pocopoc
+			if e ~= 3247 or A.current_zone == 1970 then -- Pocopoc
 				return true
 			end
 		end
@@ -369,26 +370,26 @@ end
 	restore a lost pet, or summon a new one (if the timer is set and due).
 ---------------------------------------------------------------------------]]--
 
-function ns.autoaction()
+function A.autoaction()
 	local now = time()
 	if stop_auto_summon(now) then return end
-	if ns.db.newPetTimer ~= 0 then
-		if ns.remaining_timer(now) == 0 then
-			ns.debugprint_pet '‹autoaction()› calls ‹new_pet()›'
-			ns:new_pet(now, false)
+	if db.newPetTimer ~= 0 then
+		if A.remaining_timer(now) == 0 then
+			A.debugprint_pet '‹autoaction()› calls ‹new_pet()›'
+			A:new_pet(now, false)
 			return
 		end
 	end
 	-- TODO: Could we not simply check against the saved db pet, and restore if it isn't correct or missing?
-	if not ns.pet_verified then
-		ns.debugprint_pet '‹autoaction()› calls ‹transitioncheck()›, pet not verified'
-		ns.transitioncheck(true)
+	if not A.pet_verified then
+		A.debugprint_pet '‹autoaction()› calls ‹transitioncheck()›, pet not verified'
+		A.transitioncheck(true)
 		return
 	end
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	if not actpet then
-		ns.debugprint_pet '‹autoaction()› calls ‹restore_pet()›'
-		ns:restore_pet()
+		A.debugprint_pet '‹autoaction()› calls ‹restore_pet()›'
+		A:restore_pet()
 	end
 end
 
@@ -396,20 +397,20 @@ end
 	Restore pet
 ---------------------------------------------------------------------------]]--
 
-function ns:restore_pet()
+function A:restore_pet()
 	local now = time()
 	local savedpet
-	local db = ns.dbc.charFavsEnabled and ns.db.favsOnly and ns.dbc or ns.db
+	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	savedpet = db.recentPets[1]
 	time_restore_pet = now
 	if savedpet then
 		debugprint '‹restore_pet()› restored saved pet'
-		ns.set_sum_msg_to_restore_pet(savedpet)
-		ns.pet_restored = true
-		ns:summon_pet(savedpet, false)
+		A.set_sum_msg_to_restore_pet(savedpet)
+		A.pet_restored = true
+		A:summon_pet(savedpet, false)
 	else
 		debugprint '‹restore_pet()› COULD NOT FIND SAVED PET. Summoning new pet via Blizz ‹SummonRandomPet()›'
-		ns.msg_no_saved_pet()
+		A.msg_no_saved_pet()
 		-- Do not use `new_pet()` as fallback, since it isn't guaranteed that the user has a valid pool.
 		-- (e.g. set to char favs and no char favs defined)
 		-- `false` to summon any, `true` for favorites.
@@ -421,11 +422,11 @@ end
 	New pet - timer is due, or via command/key
 ---------------------------------------------------------------------------]]--
 
-function ns:new_pet(the_time, manually_called)
+function A:new_pet(the_time, manually_called)
 	if manually_called and stop_manual_summon() then return end
 	debugprint('‹new_pet()› called; manually:', manually_called)
 	local now = the_time or time()
-	if now - ns.time_newpet_success < 1.5 then return end
+	if now - A.time_newpet_success < 1.5 then return end
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	-- TODO: if not manually_called, should we also prevent Argent Squire from being replaced?
 	-- See line 77; not really urgent, since the user simply can avoid moving, and additionally
@@ -434,21 +435,21 @@ function ns:new_pet(the_time, manually_called)
 		debugprint '‹new_pet()›: ‹actpet› is excluded'
 		return
 	end
-	if not ns.pool_initialized then
+	if not A.pool_initialized then
 		debugprint '‹new_pet()› calls ‹initialize_pool()›'
-		ns.initialize_pool()
+		A.initialize_pool()
 	end
 
-	local pool = ns.pet_pool
-		or random() <= ns.db.favsProbability and ns.pet_pool_favs
-		or ns.pet_pool_other
+	local pool = A.pet_pool
+		or random() <= db.favsProbability and A.pet_pool_favs
+		or A.pet_pool_other
 		or {}
 
 	local npool = #pool
 	local newpet
 	if npool == 0 then
 		if now - time_pool_msg > 90 then
-			ns.msg_low_petpool(npool)
+			A.msg_low_petpool(npool)
 			time_pool_msg = now
 		end
 		-- We are intentionally no longer summoning a fallback pet here.
@@ -461,7 +462,7 @@ function ns:new_pet(the_time, manually_called)
 			newpet = pool[1]
 			if actpet == newpet then
 				if not msg_onlyfavisactive_alreadydisplayed or manually_called then
-					ns.msg_onlyfavisactive(actpet)
+					A.msg_onlyfavisactive(actpet)
 					msg_onlyfavisactive_alreadydisplayed = true
 				end
 				return
@@ -471,9 +472,9 @@ function ns:new_pet(the_time, manually_called)
 				newpet = pool[random(npool)]
 			until actpet ~= newpet
 		end
-		ns.set_sum_msg_to_newpet(newpet, pool, npool)
-		ns:summon_pet(newpet, true)
-		ns.pool = pool
+		A.set_sum_msg_to_newpet(newpet, pool, npool)
+		A:summon_pet(newpet, true)
+		A.pool = pool
 	end
 end
 
@@ -481,21 +482,21 @@ end
 	Summon previous
 ---------------------------------------------------------------------------]]--
 
-function ns.previous_pet()
+function A.previous_pet()
 	if stop_manual_summon() then return end
-	local db = ns.dbc.charFavsEnabled and ns.db.favsOnly and ns.dbc or ns.db
+	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if #db.recentPets > 1 then
 		-- Rotate: move current (1) to end; don't do if current is excluded, as it isn't in the table.
 		-- Also if no pet is out for whatever reason, we want idx1, not idx2.
 		local current = C_PetJournal_GetSummonedPetGUID()
-		if current and not is_excluded_by_species(ns.id_to_species(current)) then
+		if current and not is_excluded_by_species(A.id_to_species(current)) then
 			local idx1 = table.remove(db.recentPets, 1)
 			table.insert(db.recentPets, idx1)
 		end
-		ns.set_sum_msg_to_previouspet(db.recentPets[1])
-		ns:summon_pet(db.recentPets[1], true)
+		A.set_sum_msg_to_previouspet(db.recentPets[1])
+		A:summon_pet(db.recentPets[1], true)
 	else
-		ns.msg_no_previous_pet()
+		A.msg_no_previous_pet()
 	end
 end
 
@@ -503,10 +504,10 @@ end
 	Summon targeted pet
 ---------------------------------------------------------------------------]]--
 
-function ns.summon_targetpet()
+function A.summon_targetpet()
 	if stop_manual_summon() then return end
 	if not UnitIsBattlePet 'target' then
-		ns.msg_target_is_not_battlepet()
+		A.msg_target_is_not_battlepet()
 		return
 	end
 
@@ -517,9 +518,9 @@ function ns.summon_targetpet()
 
 	if not C_PetJournal_GetOwnedBattlePetString(target_species_id) then
 		if not UnitIsBattlePetCompanion 'target' then
-			ns.msg_target_is_not_companion_battlepet(target_pet_name)
+			A.msg_target_is_not_companion_battlepet(target_pet_name)
 		else
-			ns.msg_target_not_in_collection(target_pet_link, target_pet_name)
+			A.msg_target_not_in_collection(target_pet_link, target_pet_name)
 		end
 		return
 	end
@@ -527,11 +528,11 @@ function ns.summon_targetpet()
 	local current_pet = C_PetJournal_GetSummonedPetGUID()
 
 	if not current_pet or C_PetJournal_GetPetInfoByPetID(current_pet) ~= target_species_id then
-		ns:summon_pet(tarpet, true)
-		ns.msg_target_summoned(target_pet_link)
+		A:summon_pet(tarpet, true)
+		A.msg_target_summoned(target_pet_link)
 	else
-		ns.msg_target_is_same(target_pet_link) -- Without web link
-		-- ns.msg_target_is_same(target_pet_link, target_pet_name) -- With web link
+		A.msg_target_is_same(target_pet_link) -- Without web link
+		-- A.msg_target_is_same(target_pet_link, target_pet_name) -- With web link
 	end
 end
 
@@ -548,33 +549,33 @@ end
 -- PLAYER_ENTERING_WORLD
 -- PLAYER_MAP_CHANGED
 -- PET_BATTLE_OVER
--- ns.autoaction (true)
+-- A.autoaction (true)
 -- PetWalkerCharFavsCheckbox OnClick script
--- ns.instance_toggle
--- ns.auto_toggle
+-- A.instance_toggle
+-- A.auto_toggle
 
-function ns.transitioncheck(checks_done)
+function A.transitioncheck(checks_done)
 	if not checks_done then
-		if ns.is_initial_login then
-			ns.saved_pet_summonability_check()
-			ns.is_initial_login = nil
+		if A.is_initial_login then
+			A.saved_pet_summonability_check()
+			A.is_initial_login = nil
 		end
 		if nopet_instance() then
-			ns.events:unregister_summon_events()
-			ns.dismiss_pet()
-			ns.in_nopet_instance = true
-			ns.msg_nopet_instance_entered()
+			A.events:unregister_summon_events()
+			A.dismiss_pet()
+			A.in_nopet_instance = true
+			A.msg_nopet_instance_entered()
 			return
 		else
 			-- User may change the setting while autoEnabled is off
-			if ns.db.autoEnabled then
+			if db.autoEnabled then
 				-- This must be the *only* place where register_summon_events is called!
-				ns.events:register_summon_events()
+				A.events:register_summon_events()
 			end
-			if ns.in_nopet_instance then
-				ns.msg_nopet_instance_left()
+			if A.in_nopet_instance then
+				A.msg_nopet_instance_left()
 			end
-			ns.in_nopet_instance = nil
+			A.in_nopet_instance = nil
 		end
 	end
 	-- Can be called from e.g. the login/instance events, or `autoaction`.
@@ -590,7 +591,7 @@ function ns.transitioncheck(checks_done)
 	if not checks_done and stop_auto_summon() then
 		debugprint(
 			'‹transitioncheck()› stopped by ‹stop_auto_summon()›; ‹pet_verified›:',
-			ns.pet_verified
+			A.pet_verified
 		)
 		return
 	end
@@ -603,36 +604,36 @@ function ns.transitioncheck(checks_done)
 		return
 	end
 	-- TODO: leverage nopet_instance() to get the instance ID
-	ns.current_zone = C_Map_GetBestMapForUnit 'player'
+	A.current_zone = C_Map_GetBestMapForUnit 'player'
 	local savedpet
 	-- TODO: shouldn't we initialize here instead?!
-	ns:cfavs_update()
+	A:cfavs_update()
 	local actpet = C_PetJournal_GetSummonedPetGUID()
-	local db = ns.dbc.charFavsEnabled and ns.db.favsOnly and ns.dbc or ns.db
+	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if not actpet or actpet ~= db.recentPets[1] then savedpet = db.recentPets[1] end
-	if ns.current_zone == 1970 then -- Pocopoc issue
-		if ns.id_to_species(savedpet) == 3247 or ns.id_to_species(actpet) == 3247 then
+	if A.current_zone == 1970 then -- Pocopoc issue
+		if A.id_to_species(savedpet) == 3247 or A.id_to_species(actpet) == 3247 then
 			savedpet = db.recentPets[2]
 		end
 	end
 	if savedpet and savedpet_is_summonable then
 		debugprint '‹transitioncheck()› restores saved pet'
-		ns.set_sum_msg_to_transcheck(savedpet)
-		ns:summon_pet(savedpet, false)
+		A.set_sum_msg_to_transcheck(savedpet)
+		A:summon_pet(savedpet, false)
 	--[[ Should only come into play if savedpet is still nil due to a slow
 	loading process ]]
 	elseif not actpet then
 		debugprint '‹transitioncheck()› could not find saved pet; summoning new pet'
-		ns.msg_no_saved_pet()
-		ns:new_pet(now, false)
+		A.msg_no_saved_pet()
+		A:new_pet(now, false)
 	end
 	-- TODO: Do we still need this timestamp?
 	time_restore_pet = now
 	--[[ This is not 100% reliable here, but should do the trick most of the time. ]]
-	ns.pet_verified, savedpet_is_summonable = true, true
+	A.pet_verified, savedpet_is_summonable = true, true
 	-- Because we are unregistering now with every type of PLAYER_ENTERING_WORLD
 	-- HACK: Called separately after entering world, bc of the possible early return
-	-- ns.events:register_summon_events()
+	-- A.events:register_summon_events()
 	debugprint '‹transitioncheck()› completed'
 end
 
@@ -641,11 +642,11 @@ end
 	Triggered by COMPANION_UPDATE
 ---------------------------------------------------------------------------]]--
 
-function ns.save_pet()
+function A.save_pet()
 	-- Flag must be unset …
 	-- when a pet is force-summoned by the Pet Journal when we put in a team slot,
 	-- after entering world events.
-	if not ns.pet_verified then
+	if not A.pet_verified then
 		debugprint '‹save_pet()› ABORTED, pet not verified'
 		return
 	end
@@ -655,23 +656,23 @@ function ns.save_pet()
 		return
 	end
 	-- NewRecents
-	local db = ns.dbc.charFavsEnabled and ns.db.favsOnly and ns.dbc or ns.db
+	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if db.recentPets[1] == actpet then return end
 	for i = #db.recentPets, 1, -1 do
 		if db.recentPets[i] == actpet then
 			table.remove(db.recentPets, i)
 			debugprint('‹save_pet()› deduped recent pets at idx:', i)
-			-- ns.msg_recents_dupe_removed(i)
+			-- A.msg_recents_dupe_removed(i)
 		end
 	end
 	table.insert(db.recentPets, 1, actpet)
-	while #db.recentPets > ns.db.numRecents do
+	while #db.recentPets > db.numRecents do
 		table.remove(db.recentPets)
 	end
 	-- TOOD:
-	-- ns.time_newpet_success = now
+	-- A.time_newpet_success = now
 	-- debugprint 'Timer reset by save_pet()'
-	ns.debugprint_pet '‹save_pet()› completed'
+	A.debugprint_pet '‹save_pet()› completed'
 end
 
 --[[---------------------------------------------------------------------------
@@ -680,12 +681,12 @@ end
 	Manual Summon function
 ---------------------------------------------------------------------------]]--
 
-function ns:summon_pet(pet, resettimer)
+function A:summon_pet(pet, resettimer)
 	if not pet then -- TODO: needed?
 		debugprint '‹summon_pet()› called without ‹pet› arg!'
 		return
 	end
-	if ns.db.debugMode then
+	if db.debugMode then
 		local is_summonable, error_num, error_text = C_PetJournal_GetPetSummonInfo(pet)
 		if not is_summonable then
 			debugprint(
@@ -698,13 +699,13 @@ function ns:summon_pet(pet, resettimer)
 		end
 	end
 	local now = time()
-	ns.pet_verified = true
+	A.pet_verified = true
 	if resettimer then
-		ns.time_newpet_success = now
+		A.time_newpet_success = now
 		-- TOOD:
 		-- debugprint 'Timer reset by summon_pet()'
 	end
-	ns.msg_pet_summon_success()
+	A.msg_pet_summon_success()
 	C_PetJournal_SummonPetByGUID(pet)
 end
 
@@ -721,28 +722,28 @@ end
 
 local function clean_charfavs()
 	local count, link = 0, nil
-	for id, _ in pairs(ns.dbc.charFavs) do
+	for id, _ in pairs(dbc.charFavs) do
 		link = C_PetJournal_GetBattlePetLink(id)
 		if not link then
-			ns.dbc.charFavs[id] = nil
+			dbc.charFavs[id] = nil
 			count = count + 1
 		end
 	end
-	if count > 0 then ns.msg_removed_invalid_id(count) end
+	if count > 0 then A.msg_removed_invalid_id(count) end
 end
 
 local function can_add_to_pool(species_id, pet_id)
 	return not is_excluded_by_species(species_id) and is_pet_summonable(pet_id)
 end
 
-function ns.initialize_pool(rerun)
+function A.initialize_pool(rerun)
 	local pet_pool, pet_pool_favs, pet_pool_other = {}, {}, {}
 	debugprint('‹initialize_pool()› called; rerun:', rerun)
 	clean_charfavs()
 	local now = time()
-	local can_send_warning = now - time_pool_msg > 90 and ns.db.newPetTimer ~= 0
+	local can_send_warning = now - time_pool_msg > 90 and db.newPetTimer ~= 0
 	local idx = 1
-	if ns.db.favsOnly then
+	if db.favsOnly then
 		-- "Favs Only"
 		pet_pool_favs, pet_pool_other = nil, nil
 		while true do
@@ -753,7 +754,7 @@ function ns.initialize_pool(rerun)
 			end
 			idx = idx + 1
 		end
-	elseif ns.db.favsProbability == 1 then
+	elseif db.favsProbability == 1 then
 		-- "All equal", treat favs as regulars
 		pet_pool_favs, pet_pool_other = nil, nil
 		while true do
@@ -762,7 +763,7 @@ function ns.initialize_pool(rerun)
 			if can_add_to_pool(species_id, pet_id) then table.insert(pet_pool, pet_id) end
 			idx = idx + 1
 		end
-	elseif ns.db.favsProbability == 0 then
+	elseif db.favsProbability == 0 then
 		-- "Regulars Only"
 		pet_pool_favs, pet_pool_other = nil, nil
 		while true do
@@ -791,8 +792,8 @@ function ns.initialize_pool(rerun)
 		-- TODO: We should first try to clear any filters and search box text in th PJ, and
 		-- only in a second step force-change PW's settings.
 		if #pet_pool_favs < 1 or #pet_pool_other < 1 then
-			ns.db.favsProbability = 1
-			ns.msg_force_changed_pool()
+			db.favsProbability = 1
+			A.msg_force_changed_pool()
 			pet_pool = #pet_pool_other > 0 and pet_pool_other or pet_pool_favs
 			pet_pool_favs, pet_pool_other = nil, nil
 		else
@@ -802,32 +803,32 @@ function ns.initialize_pool(rerun)
 
 	if pet_pool and #pet_pool < 1 then
 		if rerun then
-			if ns.db.newPetTimer ~= 0 then
-				ns.db.newPetTimer = 0
-				ns.db.newPetTimer_reset_by_pw = true
+			if db.newPetTimer ~= 0 then
+				db.newPetTimer = 0
+				db.newPetTimer_reset_by_pw = true
 			end
 			if can_send_warning then
-				ns.msg_low_petpool(#pet_pool)
+				A.msg_low_petpool(#pet_pool)
 				time_pool_msg = now
 			end
 		else
-			if ns.db.favsOnly ~= false then
-				ns.db.favsOnly = false
-				ns.db.favsOnly_reset_by_pw = true
+			if db.favsOnly ~= false then
+				db.favsOnly = false
+				db.favsOnly_reset_by_pw = true
 			end
-			if ns.db.favsProbability ~= 1 then
-				ns.db.favsProbability = 1
-				ns.db.favsProbability_reset_by_pw = true
+			if db.favsProbability ~= 1 then
+				db.favsProbability = 1
+				db.favsProbability_reset_by_pw = true
 			end
-			ns.msg_force_changed_pool()
-			ns.initialize_pool(true)
+			A.msg_force_changed_pool()
+			A.initialize_pool(true)
 		end
 		debugprint '‹initialize_pool()› failed!'
 		return
 	end
 
-	ns.pool_initialized = true
-	ns.pet_pool_favs, ns.pet_pool_other, ns.pet_pool =
+	A.pool_initialized = true
+	A.pet_pool_favs, A.pet_pool_other, A.pet_pool =
 		pet_pool_favs, pet_pool_other, pet_pool
 	debugprint '‹initialize_pool()› completed'
 end
@@ -839,21 +840,21 @@ end
 local C_PetJournal_PetIsFavorite1, C_PetJournal_SetFavorite1, C_PetJournal_GetPetInfoByIndex1
 
 -- Largely unaltered code from NugMiniPet
-function ns.cfavs_update()
+function A.cfavs_update()
 	debugprint '‹cfavs_update()› called'
-	if ns.dbc.charFavsEnabled then
+	if dbc.charFavsEnabled then
 		C_PetJournal_PetIsFavorite1 = C_PetJournal_PetIsFavorite1 or C_PetJournal_PetIsFavorite
 		C_PetJournal_SetFavorite1 = C_PetJournal_SetFavorite1 or C_PetJournal_SetFavorite
 		C_PetJournal_GetPetInfoByIndex1 = C_PetJournal_GetPetInfoByIndex1 or C_PetJournal_GetPetInfoByIndex
-		C_PetJournal_PetIsFavorite = function(petGUID) return ns.dbc.charFavs[petGUID] or false end
+		C_PetJournal_PetIsFavorite = function(petGUID) return dbc.charFavs[petGUID] or false end
 		C_PetJournal_SetFavorite = function(petGUID, new)
 			if new == 1 then
-				ns.dbc.charFavs[petGUID] = true
+				dbc.charFavs[petGUID] = true
 			else
-				ns.dbc.charFavs[petGUID] = nil
+				dbc.charFavs[petGUID] = nil
 			end
 			if PetJournal then PetJournal_OnEvent(PetJournal, 'PET_JOURNAL_LIST_UPDATE') end
-			ns:PET_JOURNAL_LIST_UPDATE() -- Do not remove this
+			A:PET_JOURNAL_LIST_UPDATE() -- Do not remove this
 		end
 		local gpi = C_PetJournal_GetPetInfoByIndex1
 		C_PetJournal_GetPetInfoByIndex = function(...)
@@ -870,7 +871,7 @@ function ns.cfavs_update()
 	_G.C_PetJournal.SetFavorite = C_PetJournal_SetFavorite
 	_G.C_PetJournal.GetPetInfoByIndex = C_PetJournal_GetPetInfoByIndex
 	if PetJournal then PetJournal_OnEvent(PetJournal, 'PET_JOURNAL_LIST_UPDATE') end
-	ns:PET_JOURNAL_LIST_UPDATE() -- Do not remove this
+	A:PET_JOURNAL_LIST_UPDATE() -- Do not remove this
 	debugprint '‹cfavs_update()› completed'
 end
 
@@ -884,13 +885,13 @@ can fit there. We leave the CharFavorites checkbox, because it makes sense to
 see at a glance (in the opened Pet Journal) what type of favs are enabled.
 ]]
 
-function ns:create_cfavs_checkbox()
+function A:create_cfavs_checkbox()
 	local btn =
 		CreateFrame('CheckButton', 'PetWalkerCharFavsCheckbox', PetJournal, 'UICheckButtonTemplate')
 	btn:SetSize(26, 26)
 	btn:SetHitRectInsets(-2, -80, -2, -2)
 	btn:SetPoint('BOTTOMLEFT', PetJournal, 'BOTTOMLEFT', 400, 1)
-	-- btn:SetChecked(ns.dbc.charFavsEnabled)
+	-- btn:SetChecked(dbc.charFavsEnabled)
 	btn:SetScript('OnEnter', function(self)
 		GameTooltip:SetOwner(self, 'ANCHOR_TOPLEFT')
 		GameTooltip:AddLine('\124cnDIM_GREEN_FONT_COLOR:PetWalker')
@@ -903,14 +904,14 @@ function ns:create_cfavs_checkbox()
 		GameTooltip:Show()
 	end)
 	btn:SetScript('OnClick', function()
-		ns.dbc.charFavsEnabled = not ns.dbc.charFavsEnabled
-		if ns.db.autoEnabled then
+		dbc.charFavsEnabled = not dbc.charFavsEnabled
+		if db.autoEnabled then
 			-- TODO: We should bypass the throttle from `stop_auto_summon` here; otherwise `cfavs_update`
 			-- inside `transitioncheck` will not run if the user ticks/unticks quickly.
 			-- Or run `cfavs_update` here and pass a `cfavs_update_done` flag to `transitioncheck`.
-			ns.transitioncheck()
+			A.transitioncheck()
 		else
-			ns:cfavs_update()
+			A:cfavs_update()
 		end
 	end)
 	btn:SetScript('OnLeave', function() GameTooltip:Hide() end)

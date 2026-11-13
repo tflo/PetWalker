@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -- Copyright (c) 2022-2026 Thomas Floeren
 
-local _, ns = ...
+local _, A = ...
+local db, dbc = A.db, A.dbc
 
 local C_PetJournal_GetPetInfoByPetID = C_PetJournal.GetPetInfoByPetID
 local C_PetJournal_GetBattlePetLink = C_PetJournal.GetBattlePetLink
@@ -17,7 +18,7 @@ local WTC = WrapTextInColorCode
  -- go with an en–dash (U+2013, \226\128\147).
 local TEXT_MINUS = '\226\136\146'
 local MYSHORTNAME = 'PW'
-ns.MYSHORTNAME = MYSHORTNAME
+A.MYSHORTNAME = MYSHORTNAME
 
 --[[===========================================================================
 	Colors and print
@@ -47,7 +48,7 @@ local CLR = setmetatable({}, {
 		return function(text) return text and WTC(text, color) or '\124c' .. color end
 	end,
 })
-ns.CLR = CLR
+A.CLR = CLR
 -- Usage: print('text ' .. CLR.WARN('warning') .. ' text' .. CLR.HEAD() .. ' text')
 
 local function multiprint(linestable, linecolor)
@@ -61,7 +62,7 @@ local function multiprint(linestable, linecolor)
 		end
 	end
 end
-ns.multiprint = multiprint
+A.multiprint = multiprint
 
 --[[===========================================================================
 	Helpers
@@ -73,19 +74,19 @@ ns.multiprint = multiprint
 
 -- TODO: Get rid of these string returns, as they are only useful for a couple of debug prints.
 
-function ns.id_to_name(id)
+function A.id_to_name(id)
 	if not id then return "<¡id_to_name() didn't receive a pet GUID!>" end
 	local name = select(8, C_PetJournal_GetPetInfoByPetID(id))
 	return tostring(name) or '¿petname?'
 end
 
-function ns.id_to_species(id)
+function A.id_to_species(id)
 	if not id then return "<¡id_to_species() didn't receive a pet GUID!>" end
 	local spec = C_PetJournal_GetPetInfoByPetID(id)
 	return tonumber(spec)
 end
 
-function ns.id_to_link(id)
+function A.id_to_link(id)
 	if not id then return "<¡id_to_link() didn't receive a pet GUID!>" end
 	local link = C_PetJournal_GetBattlePetLink(id)
 	return tostring(link) or '¿petlink?'
@@ -93,7 +94,7 @@ end
 
 -- TODO: We could also use C_PetJournal.DismissSummonedPet(id),
 -- which is very likely a wrapper for the same.
-function ns.dismiss_pet()
+function A.dismiss_pet()
 	local p = C_PetJournal_GetSummonedPetGUID()
 	if p then
 		C_PetJournal_SummonPetByGUID(p)
@@ -112,43 +113,43 @@ local function ts_debug(precise)
 	return format('%0' .. width .. '.' .. num_dec .. 'f', ts)
 end
 
-function ns.debug_display()
--- 	ns.status_display()
+function A.debug_display()
+-- 	A.status_display()
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 local lines = {
 	{ '%s Debug:', MYSHORTNAME },
 	{
 		'DB current pet [1]|r: %s [%s]',
-		ns.id_to_name(ns.db.recentPets[1]),
-		tostring(ns.db.recentPets[1]),
+		A.id_to_name(db.recentPets[1]),
+		tostring(db.recentPets[1]),
 	},
 	{
 		'DB previous pet [2]|r: %s [%s]',
-		ns.id_to_name(ns.db.recentPets[2]),
-		tostring(ns.db.recentPets[2]),
+		A.id_to_name(db.recentPets[2]),
+		tostring(db.recentPets[2]),
 	},
 	{
 		'DB previous pet [3]|r: %s [%s]',
-		ns.id_to_name(ns.db.recentPets[3]),
-		tostring(ns.db.recentPets[3]),
+		A.id_to_name(db.recentPets[3]),
+		tostring(db.recentPets[3]),
 	},
 	{
 		'Char DB current pet [1]|r: %s [%s]',
-		ns.id_to_name(ns.dbc.recentPets[1]),
-		tostring(ns.dbc.recentPets[1]),
+		A.id_to_name(dbc.recentPets[1]),
+		tostring(dbc.recentPets[1]),
 	},
 	{
 		'Char DB previous pet [2]|r: %s [%s]',
-		ns.id_to_name(ns.dbc.recentPets[2]),
-		tostring(ns.dbc.recentPets[2]),
+		A.id_to_name(dbc.recentPets[2]),
+		tostring(dbc.recentPets[2]),
 	},
 	{
 		'Char DB previous pet [3]|r: %s [%s]',
-		ns.id_to_name(ns.dbc.recentPets[3]),
-		tostring(ns.dbc.recentPets[3]),
+		A.id_to_name(dbc.recentPets[3]),
+		tostring(dbc.recentPets[3]),
 	},
-	{ '‹pet_verified›|r: %s', tostring(ns.pet_verified) },
-	{ 'Currently summoned pet|r: %s [%s]', ns.id_to_name(actpet), tostring(actpet) },
+	{ '‹pet_verified›|r: %s', tostring(A.pet_verified) },
+	{ 'Currently summoned pet|r: %s [%s]', A.id_to_name(actpet), tostring(actpet) },
 	'---',
 	{ '‹IsPossessBarVisible()› [in use]: %s', tostring(IsPossessBarVisible()) },
 	{ '‹UnitIsControlling "player"›: %s', tostring(UnitIsControlling "player") },
@@ -177,22 +178,22 @@ do
 	end
 
 	-- without pet info
-	function ns.debugprint(...)
-		if ns.db.debugMode then dprint(...) end
+	function A.debugprint(...)
+		if db.debugMode then dprint(...) end
 	end
 
 	-- with pet info
-	function ns.debugprint_pet(...)
-		if not ns.db.debugMode then return end
-		local perchar = ns.dbc.charFavsEnabled and ns.db.favsOnly
-		local curr_db = perchar and ns.dbc or ns.db
+	function A.debugprint_pet(...)
+		if not db.debugMode then return end
+		local perchar = dbc.charFavsEnabled and db.favsOnly
+		local curr_db = perchar and dbc or db
 		dprint(...)
 		print(
 			format(
 				'%sCurrent DB (%s) pet: %s',
 				CLR.DEBUG(),
 				CLR.EM(perchar and 'char' or 'global'),
-				CLR.EM(ns.id_to_name(curr_db.recentPets[1]))
+				CLR.EM(A.id_to_name(curr_db.recentPets[1]))
 			)
 		)
 	end
@@ -202,13 +203,13 @@ end
 	For UI
 ===========================================================================]]--
 
-function ns.remaining_timer(time)
-	local rem = ns.time_newpet_success + ns.db.newPetTimer - time
+function A.remaining_timer(time)
+	local rem = A.time_newpet_success + db.newPetTimer - time
 	return max(rem, 0)
 end
 
 -- Used in: status (×2), timer-change confirmation, login msg,
-function ns.sec_to_format(seconds, symbol, compact, joined)
+function A.sec_to_format(seconds, symbol, compact, joined)
 	symbol = tonumber(symbol)
 	if tonumber(symbol) == nil then symbol = 1 end
 	symbol = min(max(floor(symbol), 1), 3)
@@ -240,20 +241,20 @@ function ns.sec_to_format(seconds, symbol, compact, joined)
 	return format('%s%s%s%s%s', sign, days, hrs, min, sec):trim()
 end
 
-function ns.remaining_timer_for_display()
-	local remaining = ns.time_newpet_success + ns.db.newPetTimer - time()
+function A.remaining_timer_for_display()
+	local remaining = A.time_newpet_success + db.newPetTimer - time()
 -- 	remaining = max(remaining, 0) -- should never be negative
-	return ns.sec_to_format(remaining, 1, true, false)
+	return A.sec_to_format(remaining, 1, true, false)
 end
 
-function ns.table_is_empty(t)
+function A.table_is_empty(t)
 	return next(t) == nil
 end
 
 -- Certain addons attempt to steal our "/pw" command
 -- Hook into hash_SlashCmdList and fix it once it's populated
 local reapplied
-function ns.protect_slashcommand(cmdstr, addonstr, cmdfunc)
+function A.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 	local failedmsg
 	if type(hash_SlashCmdList) ~= 'table' then
 		failedmsg = 'does not exist (yet)'
@@ -264,7 +265,7 @@ function ns.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 		C_Timer.After(
 			25,
 			function()
-				ns.debugprint(
+				A.debugprint(
 					'‹hash_SlashCmdList› '
 						.. failedmsg
 						.. '! We could not check for offending slash commands.'
@@ -318,15 +319,15 @@ function ns.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 		-- the timed check afterwards, but at the cost of a permanent MT on hash_SlashCmdList,
 		-- and we'd do a check on each new index. But I think this would be negligible.
 		rawset(t, key, value)
-		ns.debugprint('‹hash_SlashCmdList› got a new index.')
+		A.debugprint('‹hash_SlashCmdList› got a new index.')
 		-- Debug/curiosity: see if the table gets a new entry somewhere midsession (e.g. an addon adds cmd late)
 		-- This will not catch any overwrites
-		if ns.user_is_author then
+		if A.user_is_author then
 			if reapplied then
-				ns.addonprint('[author-only] New index: "' .. key .. '"')
+				A.addonprint('[author-only] New index: "' .. key .. '"')
 				PlaySoundFile(1384045)
 			end
-			ns.reapply_slashprot()
+			A.reapply_slashprot()
 		end
 		-- Make sure everything is written
 		C_Timer.After(0.15, function()
@@ -334,8 +335,8 @@ function ns.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 			local str = cmdstr:upper()
 			if hash_SlashCmdList[str] ~= cmdfunc then
 				hash_SlashCmdList[str] = cmdfunc
-				if ns.db.verbosityLevel > 1 then
-					ns.addonprint(
+				if db.verbosityLevel > 1 then
+					A.addonprint(
 						format(
 							"%sAnother addon tried to steal your %s slash command. %sThis should be fixed now; if your last command didn't work, please %s. Offending commands: %s.",
 							CLR.WARN(),
@@ -354,16 +355,16 @@ function ns.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 end
 
 -- Debug
-function ns.reapply_slashprot()
+function A.reapply_slashprot()
 -- 	do return end
 	reapplied = true
 	C_Timer.After(3, function()
-		ns.protect_slash_pw()
+		A.protect_slash_pw()
 		local mt = getmetatable(hash_SlashCmdList)
 		if mt and mt.__newindex then
-			ns.addonprint('[author-only] Reapplied slash protection.')
+			A.addonprint('[author-only] Reapplied slash protection.')
 		else
-			ns.addonprint('[author-only] Could not reapply slash protection.')
+			A.addonprint('[author-only] Could not reapply slash protection.')
 			PlaySoundFile(1384045)
 		end
 	end)

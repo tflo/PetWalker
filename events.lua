@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -- Copyright (c) 2022-2026 Thomas Floeren
 
-local MYNAME, ns = ...
-
+local MYNAME, A = ...
+local db, dbc = A.db, A.dbc
 
 local C_PetJournal_GetSummonedPetGUID = _G.C_PetJournal.GetSummonedPetGUID
 local C_PetBattles_IsInBattle = _G.C_PetBattles.IsInBattle
@@ -48,21 +48,21 @@ local MONITORED_ADDONS = {
 local function ADDON_LOADED(addon)
 	if not MONITORED_ADDONS[addon] then return end
 	if addon == MYNAME then
-		ns.time_newpet_success = time() - (ns.db.newPetTimer - ns.db.remainingTimer)
+		A.time_newpet_success = time() - (db.newPetTimer - db.remainingTimer)
 
 		-- The summon events are now registered with transitioncheck or delayed after PLAYER_ENTERING_WORLD
-		if ns.db.autoEnabled then ns.events:register_meta_events() end
+		if db.autoEnabled then A.events:register_meta_events() end
 
 		-- This raises an error if PJ is not loaded yet, so OK doing it here.
 		hooksecurefunc(C_PetJournal, 'SetPetLoadOutInfo', function()
 			-- Note that SetPetLoadOutInfo summons the slot #1 pet, but it does so _not_ via SummonPetByGUID
-			ns.debugprint '‹SetPetLoadOutInfo()› hook called, ‹pet_verified› = false'
-			ns.pet_verified = false
+			A.debugprint '‹SetPetLoadOutInfo()› hook called, ‹pet_verified› = false'
+			A.pet_verified = false
 		end)
 
 	elseif addon == 'Blizzard_Collections' then
 		-- By all measures, this should come after all 3rd-party addons, so safe to stop here.
-		ns.events:UnregisterEvent 'ADDON_LOADED'
+		A.events:UnregisterEvent 'ADDON_LOADED'
 		--[[ -- Currently disabled due to DF changes
 		for i, btn in ipairs(PetJournal.listScroll.buttons) do
 		for i, btn in ipairs(PetJournal.ScrollBox.ScrollTarget) do
@@ -76,14 +76,14 @@ local function ADDON_LOADED(addon)
 			end)
 		end
 		--]]
-		ns.cfavs_button = ns:create_cfavs_checkbox()
+		A.cfavs_button = A:create_cfavs_checkbox()
 		hooksecurefunc('CollectionsJournal_UpdateSelectedTab', function(self)
 			local selected = PanelTemplates_GetSelectedTab(self)
 			if selected == 2 then
-				ns.cfavs_button:SetChecked(ns.dbc.charFavsEnabled)
-				ns.cfavs_button:Show()
+				A.cfavs_button:SetChecked(dbc.charFavsEnabled)
+				A.cfavs_button:Show()
 			else
-				ns.cfavs_button:Hide()
+				A.cfavs_button:Hide()
 			end
 		end)
 	end
@@ -92,34 +92,34 @@ end
 local function PLAYER_ENTERING_WORLD(islogin, isreload)
 	-- v3.1: We delegated everything to LOADING_SCREEN_DISABLED and
 	-- PLAYER_MAP_CHANGED, so we need P_E_W only as initial-login detector;
-	ns.events:UnregisterEvent 'PLAYER_ENTERING_WORLD'
+	A.events:UnregisterEvent 'PLAYER_ENTERING_WORLD'
 	if islogin then
-		ns.debugprint '"PLAYER_ENTERING_WORLD": login'
-		ns.is_initial_login = true
+		A.debugprint '"PLAYER_ENTERING_WORLD": login'
+		A.is_initial_login = true
 	elseif isreload then
 		-- Currently not needed
 	end
 end
 
 local function LOADING_SCREEN_ENABLED()
-	ns.events:unregister_summon_events()
+	A.events:unregister_summon_events()
 	-- Not a walk-in instance, P_M_C not needed
-	ns.events:UnregisterEvent 'PLAYER_MAP_CHANGED'
-	ns.debugprint '"LOADING_SCREEN_ENABLED": summon events unregistered'
-	ns.pet_verified = false
+	A.events:UnregisterEvent 'PLAYER_MAP_CHANGED'
+	A.debugprint '"LOADING_SCREEN_ENABLED": summon events unregistered'
+	A.pet_verified = false
 end
 
 local function LOADING_SCREEN_DISABLED()
--- 	if ns.db.autoEnabled then
--- 		ns.events:register_summon_events()
--- 		ns.debugprint '"LOADING_SCREEN_DISABLED": summon events registered'
+-- 	if db.autoEnabled then
+-- 		A.events:register_summon_events()
+-- 		A.debugprint '"LOADING_SCREEN_DISABLED": summon events registered'
 -- 	else
--- 		ns.debugprint '"LOADING_SCREEN_DISABLED": Auto is disabled'
+-- 		A.debugprint '"LOADING_SCREEN_DISABLED": Auto is disabled'
 -- 	end
-	ns.debugprint '"LOADING_SCREEN_DISABLED": calling ‹transitioncheck()›'
-	ns.events:RegisterEvent 'PLAYER_MAP_CHANGED'
+	A.debugprint '"LOADING_SCREEN_DISABLED": calling ‹transitioncheck()›'
+	A.events:RegisterEvent 'PLAYER_MAP_CHANGED'
 	C_Timer_After(DELAY_AFTER_LOADINGSCREEN, function()
-		ns.transitioncheck() -- register_summon_events will be done here
+		A.transitioncheck() -- register_summon_events will be done here
 	end)
 end
 
@@ -131,36 +131,36 @@ end
 -- Our logic is simple: If it's a loadingscreen instance, P_M_C always fires between L_S_E and L_S_D;
 -- L_S_E unregisters it, L_S_D re-registers it, so we don't have any redundancy.
 local function PLAYER_MAP_CHANGED()
-	ns.debugprint '"PLAYER_MAP_CHANGED": calling ‹transitioncheck()›'
+	A.debugprint '"PLAYER_MAP_CHANGED": calling ‹transitioncheck()›'
 	C_Timer_After(DELAY_AFTER_PMC, function()
-		ns.transitioncheck()
+		A.transitioncheck()
 	end)
 end
 
 -- Regular main event
 local function PLAYER_STARTED_MOVING()
-	ns.debugprint 'Triggered by "PLAYER_STARTED_MOVING"'
-	ns.autoaction()
+	A.debugprint 'Triggered by "PLAYER_STARTED_MOVING"'
+	A.autoaction()
 end
 
 -- Experimental alternative events
 local function ZONE_CHANGED()
-	ns.debugprint 'Triggered by "ZONE_CHANGED"'
-	ns.autoaction()
+	A.debugprint 'Triggered by "ZONE_CHANGED"'
+	A.autoaction()
 end
 local function ZONE_CHANGED_INDOORS()
-	ns.debugprint 'Triggered by "ZONE_CHANGED_INDOORS"'
-	ns.autoaction()
+	A.debugprint 'Triggered by "ZONE_CHANGED_INDOORS"'
+	A.autoaction()
 end
 local function PLAYER_MOUNT_DISPLAY_CHANGED()
 	-- This can lead to a summoning conflict *if* the game itself re-summons the pet after dismounting
 	-- Let's try it with a little delay
 	if USE_DELAY_PMDC then
-		ns.debugprint 'Triggered (delayed) by "PLAYER_MOUNT_DISPLAY_CHANGED"'
-		C_Timer_After(DELAY_PMDC, ns.autoaction)
+		A.debugprint 'Triggered (delayed) by "PLAYER_MOUNT_DISPLAY_CHANGED"'
+		C_Timer_After(DELAY_PMDC, A.autoaction)
 	else
-		ns.debugprint 'Triggered by "PLAYER_MOUNT_DISPLAY_CHANGED"'
-		ns.autoaction()
+		A.debugprint 'Triggered by "PLAYER_MOUNT_DISPLAY_CHANGED"'
+		A.autoaction()
 	end
 end
 
@@ -170,20 +170,20 @@ local function COMPANION_UPDATE(what)
 	eventthrottle_companionupdate = true
 	C_Timer_After(0.7, function()
 		eventthrottle_companionupdate = nil
-		if not ns.pet_restored then
-			ns.save_pet()
-			if ns.db.debugMode then
-				ns.debugprint(
+		if not A.pet_restored then
+			A.save_pet()
+			if db.debugMode then
+				A.debugprint(
 					'"COMPANION_UPDATE" triggers ‹save_pet()›; ‹actpet›:',
-					ns.id_to_name(C_PetJournal_GetSummonedPetGUID())
+					A.id_to_name(C_PetJournal_GetSummonedPetGUID())
 				)
 			end
 		else
-			ns.pet_restored = nil
-			if ns.db.debugMode then
-				ns.debugprint(
+			A.pet_restored = nil
+			if db.debugMode then
+				A.debugprint(
 					'"COMPANION_UPDATE": pet restored, not saving; ‹actpet›:',
-					ns.id_to_name(C_PetJournal_GetSummonedPetGUID())
+					A.id_to_name(C_PetJournal_GetSummonedPetGUID())
 				)
 			end
 		end
@@ -193,52 +193,52 @@ end
 -- See bottom of file for complete pet battle event chain
 
 local function PET_BATTLE_OPENING_START()
-	ns.debugprint '"PET_BATTLE_OPENING_START" unregisters events'
-	ns.events:unregister_summon_events()
-	ns.events:RegisterEvent 'PET_BATTLE_OVER'
-	ns.in_battlesleep = true
+	A.debugprint '"PET_BATTLE_OPENING_START" unregisters events'
+	A.events:unregister_summon_events()
+	A.events:RegisterEvent 'PET_BATTLE_OVER'
+	A.in_battlesleep = true
 	-- In theory, this is redundant here. However I noticed that since the
 	-- change of the save-pet logic (2.3.0), the correct pet isn't always
 	-- restored after a battle (maybe 5–10%, possibly in conjunction with a
 	-- second battle or with entering combat while in battlesleep).
 	-- TODO: Observe if this improves the behavior.
-	ns.pet_verified = false
+	A.pet_verified = false
 end
 
 local function PET_BATTLE_OVER()
-	ns.debugprint('"PET_BATTLE_OVER" will reregister events in sec:', DELAY_AFTER_BATTLE)
+	A.debugprint('"PET_BATTLE_OVER" will reregister events in sec:', DELAY_AFTER_BATTLE)
 	C_Timer_After(DELAY_AFTER_BATTLE, function()
 		if C_PetBattles_IsInBattle() then return end
-		ns.events:UnregisterEvent 'PET_BATTLE_OVER'
-		ns.in_battlesleep = false
+		A.events:UnregisterEvent 'PET_BATTLE_OVER'
+		A.in_battlesleep = false
 		-- Summon without waiting for trigger event
 		-- TODO: change the default to not instasummon:
 		-- Restoring the pet when moving should be sufficient, and it will eliminate possible
 		-- glitches while standing still and selecting teams in Rematch.
-		if INSTASUMMON_AFTER_BATTLESLEEP then ns.transitioncheck() end
+		if INSTASUMMON_AFTER_BATTLESLEEP then A.transitioncheck() end
 	end)
 end
 
 local function PET_JOURNAL_LIST_UPDATE()
-	ns.debugprint '"PET_JOURNAL_LIST_UPDATE" sets ‹pool_initialized› = false'
-	ns.pool_initialized = false
+	A.debugprint '"PET_JOURNAL_LIST_UPDATE" sets ‹pool_initialized› = false'
+	A.pool_initialized = false
 end
-ns.PET_JOURNAL_LIST_UPDATE = PET_JOURNAL_LIST_UPDATE -- Used in main
+A.PET_JOURNAL_LIST_UPDATE = PET_JOURNAL_LIST_UPDATE -- Used in main
 
 -- This is the latest login-type event; use for login messages
 local function FIRST_FRAME_RENDERED()
 	-- *Not* with PLAYER_ENTERING_WORLD so that it is not affected
 	-- when all events get unregistered via /pw a
-	ns.events:UnregisterEvent 'FIRST_FRAME_RENDERED'
+	A.events:UnregisterEvent 'FIRST_FRAME_RENDERED'
 	C_Timer_After(DELAY_LOGIN_MSG, function()
-		ns.msg_login()
-		ns.msg_db_updated()
+		A.msg_login()
+		A.msg_db_updated()
 	end)
-	ns.user_is_author = tf6 and tf6.user_is_tflo
+	A.user_is_author = tf6 and tf6.user_is_tflo
 end
 
 local function PLAYER_LOGOUT()
-	ns.db.remainingTimer = ns.remaining_timer(time())
+	db.remainingTimer = A.remaining_timer(time())
 end
 
 --[[===========================================================================
@@ -263,16 +263,16 @@ local event_handlers = {
 	['PET_JOURNAL_LIST_UPDATE'] = PET_JOURNAL_LIST_UPDATE,
 }
 
-ns.events = CreateFrame 'Frame'
+A.events = CreateFrame 'Frame'
 
-ns.events:SetScript('OnEvent', function(_, event, ...)
+A.events:SetScript('OnEvent', function(_, event, ...)
 	local handler = event_handlers[event] -- or ns[event]
 	if handler then handler(...) end
 end)
 
-ns.events:RegisterEvent 'ADDON_LOADED'
-ns.events:RegisterEvent 'FIRST_FRAME_RENDERED' -- Only needed at initial login
-ns.events:RegisterEvent 'PLAYER_ENTERING_WORLD' -- Only needed at initial login
+A.events:RegisterEvent 'ADDON_LOADED'
+A.events:RegisterEvent 'FIRST_FRAME_RENDERED' -- Only needed at initial login
+A.events:RegisterEvent 'PLAYER_ENTERING_WORLD' -- Only needed at initial login
 
 -- Groups
 
@@ -280,9 +280,9 @@ ns.events:RegisterEvent 'PLAYER_ENTERING_WORLD' -- Only needed at initial login
 -- ADDON_LOADED
 -- PET_BATTLE_OVER (registered after PET_BATTLE_OPENING_START)
 
-function ns.events:register_summon_events()
-	ns.debugprint '‹register_summon_events()› called'
-	if ns.db.eventAlt then -- Alt events, experimental
+function A.events:register_summon_events()
+	A.debugprint '‹register_summon_events()› called'
+	if db.eventAlt then -- Alt events, experimental
 		--[[ Pointless if it fires while flying, which is quite often. But this doesn't harm either. ]]
 		self:RegisterEvent 'ZONE_CHANGED'
 		--[[ Probably good, still testing.
@@ -299,16 +299,16 @@ function ns.events:register_summon_events()
 	end
 end
 
-function ns.events:unregister_summon_events()
-	ns.debugprint '‹unregister_summon_events()› called'
+function A.events:unregister_summon_events()
+	A.debugprint '‹unregister_summon_events()› called'
 	self:UnregisterEvent 'ZONE_CHANGED'
 	self:UnregisterEvent 'ZONE_CHANGED_INDOORS'
 	self:UnregisterEvent 'PLAYER_MOUNT_DISPLAY_CHANGED'
 	self:UnregisterEvent 'PLAYER_STARTED_MOVING'
 end
 
-function ns.events:register_meta_events()
-	ns.debugprint '‹register_meta_events()› called'
+function A.events:register_meta_events()
+	A.debugprint '‹register_meta_events()› called'
 	self:RegisterEvent 'LOADING_SCREEN_ENABLED'
 	self:RegisterEvent 'LOADING_SCREEN_DISABLED'
 -- 	self:RegisterEvent 'PLAYER_ENTERING_WORLD'
@@ -319,8 +319,8 @@ function ns.events:register_meta_events()
 	self:RegisterEvent 'PLAYER_LOGOUT'
 end
 
-function ns.events:unregister_meta_events()
-	ns.debugprint '‹unregister_meta_events()› called'
+function A.events:unregister_meta_events()
+	A.debugprint '‹unregister_meta_events()› called'
 	self:UnregisterEvent 'LOADING_SCREEN_ENABLED'
 	self:UnregisterEvent 'LOADING_SCREEN_DISABLED'
 -- 	self:UnregisterEvent 'PLAYER_ENTERING_WORLD'
@@ -334,14 +334,14 @@ end
 -- v3.1: no longer needed.
 -- We now call register_summon_events exclusively from transitioncheck, i.e.
 -- register_meta_events and register_summon_events should never be called together
--- function ns.events:register_pw_events()
--- 	ns.debugprint '‹register_pw_events()› called'
+-- function A.events:register_pw_events()
+-- 	A.debugprint '‹register_pw_events()› called'
 -- 	self:register_meta_events()
 -- 	self:register_summon_events()
 -- end
 
-function ns.events:unregister_pw_events()
-	ns.debugprint '‹unregister_pw_events()› called'
+function A.events:unregister_pw_events()
+	A.debugprint '‹unregister_pw_events()› called'
 	self:UnregisterAllEvents()
 end
 

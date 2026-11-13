@@ -1,15 +1,18 @@
 -- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -- Copyright (c) 2022-2026 Thomas Floeren
 
-local MYNAME, ns = ...
+local MYNAME, A = ...
+local db, dbc = A.db, A.dbc
+
 local MYVERSION = C_AddOns.GetAddOnMetadata(MYNAME, 'Version')
+
 -- API
 local C_PetJournal_GetSummonedPetGUID = _G.C_PetJournal.GetSummonedPetGUID
 local C_PetJournal_GetBattlePetLink = _G.C_PetJournal.GetBattlePetLink
 local format = _G.format
 local print = _G.print
 
-local CLR = ns.CLR
+local CLR = A.CLR
 
 local CHAR_NAME = UnitName 'player'
 local MAX_NUM_RECENTS = 20
@@ -23,7 +26,7 @@ local function get_link_actpet()
 end
 
 local function get_link_savedpet()
-	local p = ns.dbc.charFavsEnabled and ns.dbc.recentPets[1] or ns.db.recentPets[1]
+	local p = dbc.charFavsEnabled and dbc.recentPets[1] or db.recentPets[1]
 	p = p and C_PetJournal_GetBattlePetLink(p)
 	return p
 end
@@ -43,15 +46,15 @@ local function addonprint(msg)
 	-- We dont't need a "|r" at the end of the string, right?
 	print(format('%s%s: %s%s', CLR.ADDON(), MYNAME, CLR.TXT(), msg))
 end
-ns.addonprint = addonprint
+A.addonprint = addonprint
 
 local function curr_pool_str(short)
 	local str = '¿POOL_STR?'
-	if ns.db.favsOnly then
+	if db.favsOnly then
 		str = short and 'Favs' or 'Favorites'
-	elseif ns.db.favsProbability == 1 then
+	elseif db.favsProbability == 1 then
 		str = short and 'All Pets' or 'All Pets'
-	elseif ns.db.favsProbability == 0 then
+	elseif db.favsProbability == 0 then
 -- 		str = short and 'Non-favs' or 'Non-favorites'
 		str = short and 'NonFavs' or 'NonFavorites'
 	else
@@ -66,19 +69,19 @@ local function curr_num_pool_str()
 	-- The checks are highly redundant, but it shows me
 	-- when I have a mismatch of setting and existing pools.
 	if
-		ns.pet_pool and not (ns.pet_pool_other or ns.pet_pool_favs) and (ns.db.favsOnly or ns.db.favsProbability == 0 or ns.db.favsProbability == 1)
+		A.pet_pool and not (A.pet_pool_other or A.pet_pool_favs) and (db.favsOnly or db.favsProbability == 0 or db.favsProbability == 1)
 	then
-		str = #ns.pet_pool
+		str = #A.pet_pool
 	elseif
-		(ns.pet_pool_other and ns.pet_pool_favs) and not ns.pet_pool
-		and not ns.db.favsOnly
-		and ns.db.favsProbability > 0
-		and ns.db.favsProbability < 1
+		(A.pet_pool_other and A.pet_pool_favs) and not A.pet_pool
+		and not db.favsOnly
+		and db.favsProbability > 0
+		and db.favsProbability < 1
 	then
-		str = #ns.pet_pool_favs .. '+' .. #ns.pet_pool_other
+		str = #A.pet_pool_favs .. '+' .. #A.pet_pool_other
 	end
-	-- str = ns.pet_pool and #ns.pet_pool
-	-- or ns.pet_pool_other and #ns.pet_pool_other .. '+' .. #ns.pet_pool_favs or str
+	-- str = A.pet_pool and #A.pet_pool
+	-- or A.pet_pool_other and #A.pet_pool_other .. '+' .. #A.pet_pool_favs or str
 	return str
 end
 
@@ -86,8 +89,8 @@ end
 	Messages
 ===========================================================================]]--
 
-function ns.msg_login()
-	if ns.db.verbosityLevel < 2 then return end
+function A.msg_login()
+	if db.verbosityLevel < 2 then return end
 	local async = false
 	local ap, sp = get_link_actpet(), get_link_savedpet()
 	if not ap or not sp or ap ~= sp then async = true end
@@ -100,48 +103,48 @@ function ns.msg_login()
 		format(
 			'%s %s | %s %s | %s %s | %s',
 			CLR.KEY('Auto:'),
-			ns.db.autoEnabled and CLR.STATE('On') or CLR.WARN('Off'),
+			db.autoEnabled and CLR.STATE('On') or CLR.WARN('Off'),
 			CLR.KEY('Pet pool:'),
 			CLR.STATE(
-				ns.db.favsOnly and ns.dbc.charFavsEnabled and 'Char favs'
-					or ns.db.favsOnly and 'Global favs'
+				db.favsOnly and dbc.charFavsEnabled and 'Char favs'
+					or db.favsOnly and 'Global favs'
 					or 'All pets'
 			),
 			CLR.KEY('Timer:'),
-			CLR.STATE(ns.db.newPetTimer ~= 0 and ns.sec_to_format(ns.db.newPetTimer, 1, true, true) or 'Off'),
+			CLR.STATE(db.newPetTimer ~= 0 and A.sec_to_format(db.newPetTimer, 1, true, true) or 'Off'),
 			petinfo
 		)
 	)
 end
 
-function ns.msg_db_updated()
-	if ns.db.verbosityLevel < 1 then return end
-	if ns.db_global_updated then
-		addonprint(format('Global database updated to version %s.', CLR.STATE(ns.db.dbVersion)))
+function A.msg_db_updated()
+	if db.verbosityLevel < 1 then return end
+	if A.db_global_updated then
+		addonprint(format('Global database updated to version %s.', CLR.STATE(db.dbVersion)))
 	end
-	if ns.db_char_updated then
-		addonprint(format('Char database updated to version %s.', CLR.STATE(ns.dbc.dbVersion)))
+	if A.db_char_updated then
+		addonprint(format('Char database updated to version %s.', CLR.STATE(dbc.dbVersion)))
 	end
 end
 
-function ns.msg_no_saved_pet()
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_no_saved_pet()
+	if db.verbosityLevel < 1 then return end
 	addonprint(
 		format(
 			'%sCannot restore pet; no pet has been saved yet%s.|r This should only happen when switching to char-specific favorites for the first time on a char. – Summoned a random pet instead.',
 			CLR.WARN(),
-			ns.dbc.charFavsEnabled and ' for ' .. CLR.EM(CHAR_NAME) or ''
+			dbc.charFavsEnabled and ' for ' .. CLR.EM(CHAR_NAME) or ''
 		)
 	)
 end
 
-function ns.msg_no_previous_pet()
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_no_previous_pet()
+	if db.verbosityLevel < 1 then return end
 	addonprint(
 		format(
 			'%sNo Previous Pet has been saved yet%s.',
 			CLR.WARN(),
-			ns.dbc.charFavsEnabled and ' for ' .. CLR.EM(CHAR_NAME) or ''
+			dbc.charFavsEnabled and ' for ' .. CLR.EM(CHAR_NAME) or ''
 		)
 	)
 end
@@ -154,13 +157,13 @@ end
 -- We could *additionally* reset the timer in save_pet(),as this is not triggered when
 -- restoring. Or we could inverse the 'resettimer' parameter to 'do not reset timer', so we
 -- would reset on every summoning except restore.
-function ns.msg_onlyfavisactive(ap)
-	if ns.db.verbosityLevel < 2 then return end
-	addonprint(format('Your only eligible random pet %s is already active.', ns.id_to_link(ap)))
+function A.msg_onlyfavisactive(ap)
+	if db.verbosityLevel < 2 then return end
+	addonprint(format('Your only eligible random pet %s is already active.', A.id_to_link(ap)))
 end
 
-function ns.msg_removed_invalid_id(counter)
-	if ns.db.verbosityLevel < 2 then return end
+function A.msg_removed_invalid_id(counter)
+	if db.verbosityLevel < 2 then return end
 	addonprint(
 		format(
 			'%s orphaned pet ID%s %s been removed from the char favorites.',
@@ -171,8 +174,8 @@ function ns.msg_removed_invalid_id(counter)
 	)
 end
 
-function ns.msg_saved_pet_unsummonable(reason, number)
-	if ns.db.verbosityLevel < 2 then return end
+function A.msg_saved_pet_unsummonable(reason, number)
+	if db.verbosityLevel < 2 then return end
 	addonprint(
 		format(
 			'%sThe saved pet is not summonable. Reason: %s(%s) %s.|r Trying other saved pets (char/global/previous pet, etc.) now…',
@@ -184,8 +187,8 @@ function ns.msg_saved_pet_unsummonable(reason, number)
 	)
 end
 
-function ns.msg_previous_pet_unsummonable()
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_previous_pet_unsummonable()
+	if db.verbosityLevel < 1 then return end
 addonprint(
 	format(
 		'%sThe saved Previous Pet or other saved pets are not summonable either. Saving the currently active pet or summoning a new one…',
@@ -194,23 +197,23 @@ addonprint(
 )
 end
 
-function ns.msg_manual_summon_stopped()
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_manual_summon_stopped()
+	if db.verbosityLevel < 1 then return end
 	addonprint(format('%sYou are in combat lockdown or flying; pet summoning aborted.', CLR.WARN()))
 end
 
-function ns.msg_nopet_instance_entered()
-	if ns.db.verbosityLevel < 2 then return end
+function A.msg_nopet_instance_entered()
+	if db.verbosityLevel < 2 then return end
 	addonprint(format('You are in a no-pet instance; pet dismissed and auto-summoning disabled.'))
 end
 
-function ns.msg_nopet_instance_left()
-	if ns.db.verbosityLevel < 3 then return end
+function A.msg_nopet_instance_left()
+	if db.verbosityLevel < 3 then return end
 	addonprint(format('You left a no-pet instance; pet restored and auto-summoning enabled.'))
 end
 
--- function ns.msg_recents_dupe_removed(idx)
--- 	if ns.db.verbosityLevel < 3 then return end
+-- function A.msg_recents_dupe_removed(idx)
+-- 	if db.verbosityLevel < 3 then return end
 -- 	chat_user_notification(CLR.TXT() .. 'Removed a duplicate from recent pets at idx ' .. idx .. '.')
 -- end
 
@@ -218,18 +221,18 @@ end
 	Summon Target Pet messages
 ---------------------------------------------------------------------------]]--
 
-function ns.msg_target_summoned(link)
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_target_summoned(link)
+	if db.verbosityLevel < 1 then return end
 	addonprint(format('Target pet %s summoned.', link))
 end
 
-function ns.msg_target_is_same(link) -- Without web link
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_target_is_same(link) -- Without web link
+	if db.verbosityLevel < 1 then return end
 	addonprint(format('Target pet %s is the same as your currently summened pet.', link))
 end
 
-function ns.msg_target_not_in_collection(link, name)
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_target_not_in_collection(link, name)
+	if db.verbosityLevel < 1 then return end
 	addonprint(
 		format( -- Trailing space is for URL parsers (Chattynator), in case we have a "|r" at the end.
 			'Unfortunately, the target pet %s is not in your collection: \nhttps://www.warcraftpets.com/search?q=%s ',
@@ -239,13 +242,13 @@ function ns.msg_target_not_in_collection(link, name)
 	)
 end
 
-function ns.msg_target_is_not_battlepet()
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_target_is_not_battlepet()
+	if db.verbosityLevel < 1 then return end
 	addonprint('The target is not a battle pet!')
 end
 
-function ns.msg_target_is_not_companion_battlepet(name)
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_target_is_not_companion_battlepet(name)
+	if db.verbosityLevel < 1 then return end
 	addonprint(
 		format( -- Trailing space is for URL parsers (Chattynator), in case we have a "|r" at the end.
 			'Target pet %q is a battle pet, but not a companion battle pet. (Not in your collection and unlikely to be collectible at all.): \nhttps://www.wowhead.com/search?q=%s ',
@@ -260,47 +263,47 @@ end
 	new_pet, or previous_pet or the transitioncheck.
 ---------------------------------------------------------------------------]]--
 
-function ns.set_sum_msg_to_newpet(newpet, pool, npool)
-	ns.msg_pet_summoned_content = ns.db.verbosityLevel >= 2
+function A.set_sum_msg_to_newpet(newpet, pool, npool)
+	A.msg_pet_summoned_content = db.verbosityLevel >= 2
 			and format(
 				'Summoned %s pet from %s%s: %s.',
 				npool > 1 and 'a new' or 'your only',
 				curr_pool_str(true),
-				pool == ns.pet_pool_favs and ' (F)' or '',
-				ns.id_to_link(newpet)
+				pool == A.pet_pool_favs and ' (F)' or '',
+				A.id_to_link(newpet)
 			)
 		or nil
 end
 
 -- Called by the restore_pet func
-function ns.set_sum_msg_to_restore_pet(pet)
-	ns.msg_pet_summoned_content = ns.db.verbosityLevel >= 3
-			and format('Restored your last pet %s.', ns.id_to_link(pet))
+function A.set_sum_msg_to_restore_pet(pet)
+	A.msg_pet_summoned_content = db.verbosityLevel >= 3
+			and format('Restored your last pet %s.', A.id_to_link(pet))
 		or nil
 end
 
 -- Called by the previous_pet func
-function ns.set_sum_msg_to_previouspet(pet)
-	ns.msg_pet_summoned_content = ns.db.verbosityLevel >= 2
-			and format('Summoned your previous pet %s.', ns.id_to_link(pet))
+function A.set_sum_msg_to_previouspet(pet)
+	A.msg_pet_summoned_content = db.verbosityLevel >= 2
+			and format('Summoned your previous pet %s.', A.id_to_link(pet))
 		or nil
 end
 
 -- Called by the transitioncheck func
-function ns.set_sum_msg_to_transcheck(pet)
-	ns.msg_pet_summoned_content = ns.db.verbosityLevel >= 3
-			and format('Summoned your last saved pet %s.', ns.id_to_link(pet))
+function A.set_sum_msg_to_transcheck(pet)
+	A.msg_pet_summoned_content = db.verbosityLevel >= 3
+			and format('Summoned your last saved pet %s.', A.id_to_link(pet))
 		or nil
 end
 
 -- Called by the summon func
-function ns.msg_pet_summon_success()
-	if ns.msg_pet_summoned_content then addonprint(ns.msg_pet_summoned_content) end
+function A.msg_pet_summon_success()
+	if A.msg_pet_summoned_content then addonprint(A.msg_pet_summoned_content) end
 end
 
 -- Called by the summon func
-function ns.msg_pet_summon_failed()
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_pet_summon_failed()
+	if db.verbosityLevel < 1 then return end
 	addonprint(CLR.WARN() .. "You don't meet the conditions for summoning a pet right now.")
 end
 
@@ -312,13 +315,13 @@ local INSTANCEDETAILS0 = 'pets allowed in all instances'
 local INSTANCEDETAILS1 = 'no pets in Keys, Arenas, H/M Raids'
 local INSTANCEDETAILS2 = 'no pets in any instance'
 
-function ns.help_display()
+function A.help_display()
 	local text = {
 		BLOCK_SEP,
 		format( -- Header
 			'%s%s Help: %s or %s supports these commands:',
 			CLR.HEAD(),
-			CLR.ADDON(ns.MYSHORTNAME),
+			CLR.ADDON(A.MYSHORTNAME),
 			CLR.CMD('/petwalker'),
 			CLR.CMD('/pw')
 		),
@@ -429,12 +432,12 @@ function ns.help_display()
 		},
 		BLOCK_SEP,
 	}
-	ns.multiprint(text)
+	A.multiprint(text)
 end
 
 local function get_charfavs_for_status()
 	local tab_links, count = {}, 0
-	for id, _ in pairs(ns.dbc.charFavs) do
+	for id, _ in pairs(dbc.charFavs) do
 		count = count + 1
 		tinsert(tab_links, C_PetJournal_GetBattlePetLink(id))
 	end
@@ -442,8 +445,8 @@ local function get_charfavs_for_status()
 	return count, str_links
 end
 
-function ns.status_display()
-	if not ns.pool_initialized then ns.initialize_pool() end
+function A.status_display()
+	if not A.pool_initialized then A.initialize_pool() end
 	local num_cfavs, list_cfavs = get_charfavs_for_status()
 	local text = {
 		BLOCK_SEP,
@@ -456,57 +459,57 @@ function ns.status_display()
 		{ -- Enabled
 			'%s is %s.',
 			CLR.KEY('Automatic Random-summoning / Restore'),
-			ns.db.autoEnabled and CLR.STATE('enabled') or CLR.WARN('disabled'),
+			db.autoEnabled and CLR.STATE('enabled') or CLR.WARN('disabled'),
 		},
 		{ -- Timer
 			'%s is %s. Next random pet in %s.',
 			CLR.KEY('Summon Timer'),
 			CLR.STATE(
-				ns.db.newPetTimer ~= 0 and ns.sec_to_format(ns.db.newPetTimer, 2, false, false)
+				db.newPetTimer ~= 0 and A.sec_to_format(db.newPetTimer, 2, false, false)
 					or 'disabled'
 			),
-			CLR.EM(ns.remaining_timer_for_display()),
+			CLR.EM(A.remaining_timer_for_display()),
 		},
 		{ -- Skyride-mounted
 			'%s is %s.',
 			CLR.KEY('Automatic summoning while Skyride-mounted'),
-			CLR.STATE(ns.db.drSummoning and 'allowed' or 'not allowed'),
+			CLR.STATE(db.drSummoning and 'allowed' or 'not allowed'),
 		},
 		{ -- Instances
 			'%s: %s.',
 			CLR.KEY('Instance restrictions'),
-			ns.db.instanceMode == 1 and CLR.STATE('Normal') .. ' (' .. INSTANCEDETAILS1 .. ')'
-				or ns.db.instanceMode == 2 and CLR.STATE('Strict') .. ' (' .. INSTANCEDETAILS2 .. ')'
+			db.instanceMode == 1 and CLR.STATE('Normal') .. ' (' .. INSTANCEDETAILS1 .. ')'
+				or db.instanceMode == 2 and CLR.STATE('Strict') .. ' (' .. INSTANCEDETAILS2 .. ')'
 				or CLR.STATE('Ignore') .. ' (' .. INSTANCEDETAILS0 .. ')',
 		},
 		{ -- History
 			'%s of Previous Pets: %s (1 to %s).',
 			CLR.KEY('History'),
-			CLR.STATE(ns.db.numRecents - 1),
+			CLR.STATE(db.numRecents - 1),
 			MAX_NUM_RECENTS,
 		},
 		{ -- Verbosity
 			'%s level for messages: %s (of %s).',
 			CLR.KEY('Verbosity'),
-			CLR.STATE(ns.db.verbosityLevel),
+			CLR.STATE(db.verbosityLevel),
 			MAX_VERBOSITY,
 		},
 		{ -- Pool
 			'%s is %s%s. Eligible pets: %s.',
 			CLR.KEY('Pet Pool'),
 			CLR.STATE(curr_pool_str(true)),
-			not ns.db.favsOnly and ns.db.favsProbability < 1 and ' (favs prob: ' .. CLR.STATE(
-				ns.db.favsProbability
+			not db.favsOnly and db.favsProbability < 1 and ' (favs prob: ' .. CLR.STATE(
+				db.favsProbability
 			) .. ')' or '',
 			CLR.EM(curr_num_pool_str()),
 		},
 		{ -- Per-char favs
 			'%s are %s for %s.',
 			CLR.KEY('Per-character Favorites'),
-			CLR.STATE(ns.dbc.charFavsEnabled and 'enabled' or 'disabled'),
+			CLR.STATE(dbc.charFavsEnabled and 'enabled' or 'disabled'),
 			CLR.EM(CHAR_NAME),
 		},
-		ns.db.eventAlt and format(
+		db.eventAlt and format(
 			'%s%s are %s for all chars.',
 			CLR.WARN(),
 			CLR.KEY('Alternative Events'),
@@ -523,7 +526,7 @@ function ns.status_display()
 		BLOCK_SEP,
 	}
 
-	ns.multiprint(text)
+	A.multiprint(text)
 end
 
 -- TODO: different msgs for the situations:
@@ -532,8 +535,8 @@ end
 -- One of the two pools is empty (not strictly a failure but favsProbability set to 1)
 -- TODO: add db.flags when favsProbability or favsOnly has been force-changed, so we
 -- can show this in the status text.
-function ns.msg_force_changed_pool()
-	if ns.db.verbosityLevel < 1 then return end
+function A.msg_force_changed_pool()
+	if db.verbosityLevel < 1 then return end
 	addonprint(
 		format(
 			"%sYou don't have any summonable pets in your active pool, or in one of your active pools (Favorites/NonFavorites). I've set your pet pool to %s and will try to re-initialize the pool.",
@@ -544,19 +547,19 @@ function ns.msg_force_changed_pool()
 end
 
 -- TODO: this needs a rework
-function ns.msg_low_petpool(nPool)
-	if ns.db.verbosityLevel < 0 then return end
+function A.msg_low_petpool(nPool)
+	if db.verbosityLevel < 0 then return end
 	local R = CLR.WARN()
-	local poolstr = ns.db.favsOnly and 'Favs' or ns.db.favsProbability == 1 and 'All Pets' or ns.db.favsProbability == 0 and 'NonFavs' or 'Favs+NonFavs'
+	local poolstr = db.favsOnly and 'Favs' or db.favsProbability == 1 and 'All Pets' or db.favsProbability == 0 and 'NonFavs' or 'Favs+NonFavs'
 	local content = {
 		'Your current pet pool (' .. poolstr .. ') contains ' .. (nPool < 1 and CLR.KEY() .. '0 (zero) ' ..R.. 'pets ' or R.. 'only ' ..CLR.KEY() .. '1 ' ..R.. 'pet '),
 		'eligible as random summon!',
-		'\nYou should either ' .. (ns.db.favsOnly and 'flag more pets as favorite, or set the random pool to ' .. CLR.STATE() ..'All Pets' or 'collect more pets'), ', or set the random-summon timer to ', CLR.STATE() .. '0', '.',
+		'\nYou should either ' .. (db.favsOnly and 'flag more pets as favorite, or set the random pool to ' .. CLR.STATE() ..'All Pets' or 'collect more pets'), ', or set the random-summon timer to ', CLR.STATE() .. '0', '.',
 		'\nAlso check your ', CLR.KEY() .. 'Filter ', 'settings in the ', CLR.KEY() .. 'Blizz Pet Journal ', '(not in Rematch!), as they are affecting the pool of available pets!',
 		'\nSome pets are ', CLR.KEY() .. 'faction-restricted ', 'and cannot be summoned on the other faction, so they may not be eligible on your current toon.',
 		'\nPlease note that certain pets are intentionally ', CLR.KEY() .. 'excluded ', 'from random summoning, to not break their usability (for example ',
 		CLR.QUOTE() .. 'Guild Herald', '). ',
-		((ns.dbc.charFavsEnabled and ns.db.favsOnly) and '\nYou have set ' .. CLR.EM() .. CHAR_NAME ..R.. ' to use ' .. CLR.STATE() .. 'char-specific favorite ' ..R.. 'pets. Maybe switching to ' .. CLR.STATE() .. 'global favorites ' ..R.. '(' .. CLR.CMD() .. '/pw c' ..R.. ') will help.' or ''),
+		((dbc.charFavsEnabled and db.favsOnly) and '\nYou have set ' .. CLR.EM() .. CHAR_NAME ..R.. ' to use ' .. CLR.STATE() .. 'char-specific favorite ' ..R.. 'pets. Maybe switching to ' .. CLR.STATE() .. 'global favorites ' ..R.. '(' .. CLR.CMD() .. '/pw c' ..R.. ') will help.' or ''),
 	}
 	local content = table.concat(content, R)
 	chat_user_notification(content)
@@ -574,50 +577,50 @@ local function slashfunc(msg)
 		tinsert(args, arg)
 	end
 	if args[1] == 'd' or args[1] == 'dis' then
-		ns:dismiss_and_disable()
+		A:dismiss_and_disable()
 	elseif args[1] == 'dd' or args[1] == 'debd' then
-		ns:debug_display()
+		A:debug_display()
 	elseif args[1] == 'dm' or args[1] == 'debug' then
-		ns.debugmode_toggle()
+		A.debugmode_toggle()
 	elseif args[1] == 'vvv' then
-		ns.verbosity_full()
+		A.verbosity_full()
 	elseif args[1] == 'vv' then
-		ns.verbosity_medium()
+		A.verbosity_medium()
 	elseif args[1] == 'v' then
-		ns.verbosity_silent()
+		A.verbosity_silent()
 	elseif args[1] == 'v0' then
-		ns.verbosity_mute()
+		A.verbosity_mute()
 	elseif args[1] == 'a' or args[1] == 'auto' then
-		ns:auto_toggle()
+		A:auto_toggle()
 	elseif args[1] == 'n' or args[1] == 'new' then
-		ns:new_pet(nil, true)
+		A:new_pet(nil, true)
 	elseif args[1] == 'f' or args[1] == 'fav' then
-		ns:favs_toggle(args[2])
+		A:favs_toggle(args[2])
 	elseif args[1] == 'aev' or args[1] == 'altevents' then -- Probably better to leave this undocumented
-		ns:event_toggle()
+		A:event_toggle()
 	elseif args[1] == 'c' or args[1] == 'char' then
-		ns.charfavs_slash_toggle()
+		A.charfavs_slash_toggle()
 	elseif (args[1] == 'p' or args[1] == 'prev') and tonumber(args[2]) then
-		ns.set_num_recents(args[2])
+		A.set_num_recents(args[2])
 	elseif args[1] == 'p' or args[1] == 'prev' then
-		ns.previous_pet()
+		A.previous_pet()
 	elseif args[1] == 's' or args[1] == 'status' then
-		ns.status_display()
+		A.status_display()
 	elseif tonumber(args[1]) then
-		ns:timer_slash_cmd(args[1])
+		A:timer_slash_cmd(args[1])
 	elseif args[1] == 'sr' then
-		ns.dr_summoning_toggle()
+		A.dr_summoning_toggle()
 	elseif args[1] == 't' or args[1] == 'target' then
-		ns.summon_targetpet()
+		A.summon_targetpet()
 	elseif args[1] == 'i' or args[1] == 'instance' or args[1] == 'instances' then
-		ns.instance_toggle()
+		A.instance_toggle()
 	elseif args[1] == '!i' or args[1] == 'i!' or args[1] == 'ignoreinstance' or args[1] == 'ignoreinstances' then
-		ns.instance_toggle(0)
+		A.instance_toggle(0)
 	elseif args[1] == 'h' or args[1] == 'help' then
-		ns.help_display()
+		A.help_display()
 	elseif args[1] == nil then
-		ns.help_display()
-		ns.status_display()
+		A.help_display()
+		A.status_display()
 	else
 		addonprint(
 			format(
@@ -633,71 +636,71 @@ end
 SLASH_PetWalker1, SLASH_PetWalker2 = CMD1, CMD2
 SlashCmdList.PetWalker = slashfunc
 
-function ns.protect_slash_pw()
-	ns.protect_slashcommand(CMD2, 'PetWalker', slashfunc)
+function A.protect_slash_pw()
+	A.protect_slashcommand(CMD2, 'PetWalker', slashfunc)
 end
 
-ns.protect_slash_pw()
+A.protect_slash_pw()
 
 --[[---------------------------------------------------------------------------
 	Commands
 ---------------------------------------------------------------------------]]--
 
-function ns:dismiss_and_disable()
-	ns.dismiss_pet()
-	ns.db.autoEnabled = false
-	ns.events:unregister_pw_events()
+function A:dismiss_and_disable()
+	A.dismiss_pet()
+	db.autoEnabled = false
+	A.events:unregister_pw_events()
 	addonprint(
 		format(
 			'Pet dismissed and auto-summoning %s.',
-			ns.db.autoEnabled and 'enabled' or 'disabled'
+			db.autoEnabled and 'enabled' or 'disabled'
 		)
 	)
 end
 
-function ns.verbosity_full()
-	ns.db.verbosityLevel = 3
+function A.verbosity_full()
+	db.verbosityLevel = 3
 	addonprint('Verbosity: full (3).')
 end
 
-function ns.verbosity_medium()
-	ns.db.verbosityLevel = 2
+function A.verbosity_medium()
+	db.verbosityLevel = 2
 	addonprint('Verbosity: medium (2).')
 end
 
-function ns.verbosity_silent()
-	ns.db.verbosityLevel = 1
+function A.verbosity_silent()
+	db.verbosityLevel = 1
 	addonprint('Verbosity: silent (1).')
 end
 
-function ns.verbosity_mute()
-	ns.db.verbosityLevel = 0
+function A.verbosity_mute()
+	db.verbosityLevel = 0
 	addonprint('Verbosity: mute (0).')
 end
 
-function ns:auto_toggle()
-	if ns.db.autoEnabled then
-		ns.db.autoEnabled = false
-		ns.events:unregister_pw_events()
+function A:auto_toggle()
+	if db.autoEnabled then
+		db.autoEnabled = false
+		A.events:unregister_pw_events()
 	else
-		ns.db.autoEnabled = true
-		ns.events:register_meta_events()
-		ns.transitioncheck()
+		db.autoEnabled = true
+		A.events:register_meta_events()
+		A.transitioncheck()
 	end
-	addonprint(format('Pet auto-summoning %s.', ns.db.autoEnabled and 'enabled' or 'disabled'))
+	addonprint(format('Pet auto-summoning %s.', db.autoEnabled and 'enabled' or 'disabled'))
 end
 
-function ns:event_toggle()
-	ns.db.eventAlt = not ns.db.eventAlt
-	if ns.db.autoEnabled then
-		ns.events:unregister_summon_events()
-		ns.transitioncheck()
+function A:event_toggle()
+	db.eventAlt = not db.eventAlt
+	if db.autoEnabled then
+		A.events:unregister_summon_events()
+		A.transitioncheck()
 	end
 	addonprint(
 		format(
 			'%s %s.',
-			ns.db.eventAlt and 'Alternative event(s)' or 'Default event (PLAYER_STARTED_MOVING)',
-			ns.db.autoEnabled and 'registered'
+			db.eventAlt and 'Alternative event(s)' or 'Default event (PLAYER_STARTED_MOVING)',
+			db.autoEnabled and 'registered'
 				or 'selected. Note that auto-summoning is currently disabled; event(s) will be registered when you enable auto-summoning ('
 					.. CLR.CMD('/pw a')
 					.. ')'
@@ -705,7 +708,7 @@ function ns:event_toggle()
 	)
 end
 
-function ns:favs_toggle(arg2)
+function A:favs_toggle(arg2)
 	if arg2 then
 		arg2 = tonumber(arg2)
 		if not arg2 or arg2 < 0 or arg2 > 1 then
@@ -724,8 +727,8 @@ function ns:favs_toggle(arg2)
 			)
 			return
 		end
-		ns.db.favsProbability = arg2
-		ns.db.favsProbability_reset_by_pw = false
+		db.favsProbability = arg2
+		db.favsProbability_reset_by_pw = false
 		if arg2 < 1 then
 			addonprint(
 				format(
@@ -741,67 +744,67 @@ function ns:favs_toggle(arg2)
 				)
 			)
 		end
-		ns.db.favsOnly = false
+		db.favsOnly = false
 	else
-		ns.db.favsOnly = not ns.db.favsOnly
-		ns.db.favsOnly_reset_by_pw = false
+		db.favsOnly = not db.favsOnly
+		db.favsOnly_reset_by_pw = false
 		addonprint(
 			format(
 				'Pet pool: %s%s.',
-				CLR.KEY(ns.db.favsOnly and 'Favorites' or 'All Pets'),
-				ns.db.favsOnly and ns.dbc.charFavsEnabled and ' (char-specific)'
-					or ns.db.favsOnly and ' (global)'
+				CLR.KEY(db.favsOnly and 'Favorites' or 'All Pets'),
+				db.favsOnly and dbc.charFavsEnabled and ' (char-specific)'
+					or db.favsOnly and ' (global)'
 					or ''
 			)
 		)
 	end
-	ns.pool_initialized, ns.pet_verified = false, false
-	if ns.db.autoEnabled then ns:new_pet() end
+	A.pool_initialized, A.pet_verified = false, false
+	if db.autoEnabled then A:new_pet() end
 end
 
-function ns.charfavs_slash_toggle() -- for slash command only
-	ns.dbc.charFavsEnabled = not ns.dbc.charFavsEnabled
-	ns.pool_initialized, ns.pet_verified = false, false
+function A.charfavs_slash_toggle() -- for slash command only
+	dbc.charFavsEnabled = not dbc.charFavsEnabled
+	A.pool_initialized, A.pet_verified = false, false
 	-- Pre-3.0
--- 	if ns.db.autoEnabled then
--- 		ns.transitioncheck()
+-- 	if db.autoEnabled then
+-- 		A.transitioncheck()
 -- 	else -- Needed for a correct display of char/normal favs in the PJ
--- 		ns:cfavs_update()
+-- 		A:cfavs_update()
 -- 	end
-	if ns.db.autoEnabled then
+	if db.autoEnabled then
 		-- TODO: is this change benificial?
 		-- I tend to think that we should auto-switch to favsOnly when char favs are activated
-		ns:cfavs_update()
-		ns.initialize_pool()
+		A:cfavs_update()
+		A.initialize_pool()
 	else -- Needed for a correct display of char/normal favs in the PJ
-		ns:cfavs_update()
+		A:cfavs_update()
 	end
 	if PetWalkerCharFavsCheckbox then
-		PetWalkerCharFavsCheckbox:SetChecked(ns.dbc.charFavsEnabled)
+		PetWalkerCharFavsCheckbox:SetChecked(dbc.charFavsEnabled)
 	end
 	addonprint(
 		format(
 			'Character-specific favorites %s for %s.',
-			CLR.KEY(ns.dbc.charFavsEnabled and 'enabled' or 'disabled'),
+			CLR.KEY(dbc.charFavsEnabled and 'enabled' or 'disabled'),
 			CLR.EM(CHAR_NAME)
 		)
 	)
 end
 
-function ns.dr_summoning_toggle()
-	ns.db.drSummoning = not ns.db.drSummoning
+function A.dr_summoning_toggle()
+	db.drSummoning = not db.drSummoning
 	addonprint(
 		format(
 			'Summoning while mounted for Skyriding %s.',
-			CLR.KEY(ns.db.drSummoning and 'enabled' or 'disabled')
+			CLR.KEY(db.drSummoning and 'enabled' or 'disabled')
 		)
 	)
 end
 
-function ns.debugmode_toggle() -- for slash command only
-	ns.db.debugMode = not ns.db.debugMode
+function A.debugmode_toggle() -- for slash command only
+	db.debugMode = not db.debugMode
 	addonprint(
-		format('Debug mode %s.', CLR.KEY(ns.db.debugMode and 'enabled' or 'disabled'))
+		format('Debug mode %s.', CLR.KEY(db.debugMode and 'enabled' or 'disabled'))
 	)
 end
 
@@ -809,16 +812,16 @@ local function is_acceptable_timervalue(v)
 	return (v >= 1 and v <= 60*60*24*3 or v == 0)
 end
 
-function ns:timer_slash_cmd(value)
+function A:timer_slash_cmd(value)
 	value = tonumber(value)
-	if is_acceptable_timervalue(value) or ns.db.debugMode then
-		ns.db.newPetTimer = value * 60
-		ns.db.newPetTimer_reset_by_pw = false
+	if is_acceptable_timervalue(value) or db.debugMode then
+		db.newPetTimer = value * 60
+		db.newPetTimer_reset_by_pw = false
 		addonprint(
 			format(
 				'%s.',
-				ns.db.newPetTimer == 0 and 'Summon timer disabled'
-					or 'A new pet for you every ' .. ns.sec_to_format(ns.db.newPetTimer, 3, false, false)
+				db.newPetTimer == 0 and 'Summon timer disabled'
+					or 'A new pet for you every ' .. A.sec_to_format(db.newPetTimer, 3, false, false)
 			)
 		)
 	else
@@ -838,30 +841,30 @@ function ns:timer_slash_cmd(value)
 	end
 end
 
-function ns.set_num_recents(num)
+function A.set_num_recents(num)
 	num = max(min(floor(num), MAX_NUM_RECENTS), 1)
-	ns.db.numRecents = num + 1 -- "current" is idx 1
-	for _, v in ipairs({ ns.db.recentPets, ns.dbc.recentPets }) do
-		while #v > ns.db.numRecents do
+	db.numRecents = num + 1 -- "current" is idx 1
+	for _, v in ipairs({ db.recentPets, dbc.recentPets }) do
+		while #v > db.numRecents do
 			table.remove(v)
 		end
 	end
 	addonprint(
-		format('Previous Pets history set to %s.', ns.db.numRecents - 1)
+		format('Previous Pets history set to %s.', db.numRecents - 1)
 	)
 end
 
-function ns.instance_toggle(mode)
-	ns.db.instanceMode = mode or ns.db.instanceMode ~= 1 and 1 or 2
+function A.instance_toggle(mode)
+	db.instanceMode = mode or db.instanceMode ~= 1 and 1 or 2
 	addonprint(
 		format(
 			'Instance restrictions set to %s.',
-			ns.db.instanceMode == 1 and CLR.KEY('Normal') .. ' (' .. INSTANCEDETAILS1 .. ')'
-				or ns.db.instanceMode == 2 and CLR.KEY('Strict') .. ' (' .. INSTANCEDETAILS2 .. ')'
+			db.instanceMode == 1 and CLR.KEY('Normal') .. ' (' .. INSTANCEDETAILS1 .. ')'
+				or db.instanceMode == 2 and CLR.KEY('Strict') .. ' (' .. INSTANCEDETAILS2 .. ')'
 				or CLR.KEY('Ignore') .. ' (' .. INSTANCEDETAILS0 .. ')'
 		)
 	)
-	ns.transitioncheck()
+	A.transitioncheck()
 end
 
 --[[---------------------------------------------------------------------------
@@ -875,8 +878,8 @@ BINDING_NAME_PETWALKER_PREVIOUS_PET = 'Summon Previous Pets'
 BINDING_NAME_PETWALKER_TARGET_PET = 'Summon Same Pet as Target'
 BINDING_NAME_PETWALKER_DISMISS_PET = 'Dismiss Pet & Disable Auto-Summoning'
 
-function PetWalker_binding_toggle_autosummon() ns:auto_toggle() end
-function PetWalker_binding_new_pet() ns:new_pet(nil, true) end
-function PetWalker_binding_previous_pet() ns.previous_pet() end
-function PetWalker_binding_target_pet() ns:summon_targetpet() end
-function PetWalker_binding_dismiss_and_disable() ns:dismiss_and_disable() end
+function PetWalker_binding_toggle_autosummon() A:auto_toggle() end
+function PetWalker_binding_new_pet() A:new_pet(nil, true) end
+function PetWalker_binding_previous_pet() A.previous_pet() end
+function PetWalker_binding_target_pet() A:summon_targetpet() end
+function PetWalker_binding_dismiss_and_disable() A:dismiss_and_disable() end
