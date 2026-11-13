@@ -376,7 +376,7 @@ function A.autoaction()
 	if db.newPetTimer ~= 0 then
 		if A.remaining_timer(now) == 0 then
 			A.debugprint_pet '‹autoaction()› calls ‹new_pet()›'
-			A:new_pet(now, false)
+			A.new_pet(now, false)
 			return
 		end
 	end
@@ -389,7 +389,7 @@ function A.autoaction()
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	if not actpet then
 		A.debugprint_pet '‹autoaction()› calls ‹restore_pet()›'
-		A:restore_pet()
+		A.restore_pet()
 	end
 end
 
@@ -397,7 +397,7 @@ end
 	Restore pet
 ---------------------------------------------------------------------------]]--
 
-function A:restore_pet()
+function A.restore_pet()
 	local now = time()
 	local savedpet
 	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
@@ -407,7 +407,7 @@ function A:restore_pet()
 		debugprint '‹restore_pet()› restored saved pet'
 		A.set_sum_msg_to_restore_pet(savedpet)
 		A.pet_restored = true
-		A:summon_pet(savedpet, false)
+		A.summon_pet(savedpet, false)
 	else
 		debugprint '‹restore_pet()› COULD NOT FIND SAVED PET. Summoning new pet via Blizz ‹SummonRandomPet()›'
 		A.msg_no_saved_pet()
@@ -422,7 +422,7 @@ end
 	New pet - timer is due, or via command/key
 ---------------------------------------------------------------------------]]--
 
-function A:new_pet(the_time, manually_called)
+function A.new_pet(the_time, manually_called)
 	if manually_called and stop_manual_summon() then return end
 	debugprint('‹new_pet()› called; manually:', manually_called)
 	local now = the_time or time()
@@ -473,7 +473,7 @@ function A:new_pet(the_time, manually_called)
 			until actpet ~= newpet
 		end
 		A.set_sum_msg_to_newpet(newpet, pool, npool)
-		A:summon_pet(newpet, true)
+		A.summon_pet(newpet, true)
 		A.pool = pool
 	end
 end
@@ -494,7 +494,7 @@ function A.previous_pet()
 			table.insert(db.recentPets, idx1)
 		end
 		A.set_sum_msg_to_previouspet(db.recentPets[1])
-		A:summon_pet(db.recentPets[1], true)
+		A.summon_pet(db.recentPets[1], true)
 	else
 		A.msg_no_previous_pet()
 	end
@@ -528,7 +528,7 @@ function A.summon_targetpet()
 	local current_pet = C_PetJournal_GetSummonedPetGUID()
 
 	if not current_pet or C_PetJournal_GetPetInfoByPetID(current_pet) ~= target_species_id then
-		A:summon_pet(tarpet, true)
+		A.summon_pet(tarpet, true)
 		A.msg_target_summoned(target_pet_link)
 	else
 		A.msg_target_is_same(target_pet_link) -- Without web link
@@ -607,7 +607,7 @@ function A.transitioncheck(checks_done)
 	A.current_zone = C_Map_GetBestMapForUnit 'player'
 	local savedpet
 	-- TODO: shouldn't we initialize here instead?!
-	A:cfavs_update()
+	A.cfavs_update()
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if not actpet or actpet ~= db.recentPets[1] then savedpet = db.recentPets[1] end
@@ -619,13 +619,13 @@ function A.transitioncheck(checks_done)
 	if savedpet and savedpet_is_summonable then
 		debugprint '‹transitioncheck()› restores saved pet'
 		A.set_sum_msg_to_transcheck(savedpet)
-		A:summon_pet(savedpet, false)
+		A.summon_pet(savedpet, false)
 	--[[ Should only come into play if savedpet is still nil due to a slow
 	loading process ]]
 	elseif not actpet then
 		debugprint '‹transitioncheck()› could not find saved pet; summoning new pet'
 		A.msg_no_saved_pet()
-		A:new_pet(now, false)
+		A.new_pet(now, false)
 	end
 	-- TODO: Do we still need this timestamp?
 	time_restore_pet = now
@@ -681,7 +681,7 @@ end
 	Manual Summon function
 ---------------------------------------------------------------------------]]--
 
-function A:summon_pet(pet, resettimer)
+function A.summon_pet(pet, resettimer)
 	if not pet then -- TODO: needed?
 		debugprint '‹summon_pet()› called without ‹pet› arg!'
 		return
@@ -854,7 +854,7 @@ function A.cfavs_update()
 				dbc.charFavs[petGUID] = nil
 			end
 			if PetJournal then PetJournal_OnEvent(PetJournal, 'PET_JOURNAL_LIST_UPDATE') end
-			A:PET_JOURNAL_LIST_UPDATE() -- Do not remove this
+			A.PET_JOURNAL_LIST_UPDATE() -- Do not remove this
 		end
 		local gpi = C_PetJournal_GetPetInfoByIndex1
 		C_PetJournal_GetPetInfoByIndex = function(...)
@@ -871,7 +871,7 @@ function A.cfavs_update()
 	_G.C_PetJournal.SetFavorite = C_PetJournal_SetFavorite
 	_G.C_PetJournal.GetPetInfoByIndex = C_PetJournal_GetPetInfoByIndex
 	if PetJournal then PetJournal_OnEvent(PetJournal, 'PET_JOURNAL_LIST_UPDATE') end
-	A:PET_JOURNAL_LIST_UPDATE() -- Do not remove this
+	A.PET_JOURNAL_LIST_UPDATE() -- Do not remove this
 	debugprint '‹cfavs_update()› completed'
 end
 
@@ -885,7 +885,7 @@ can fit there. We leave the CharFavorites checkbox, because it makes sense to
 see at a glance (in the opened Pet Journal) what type of favs are enabled.
 ]]
 
-function A:create_cfavs_checkbox()
+function A.create_cfavs_checkbox()
 	local btn =
 		CreateFrame('CheckButton', 'PetWalkerCharFavsCheckbox', PetJournal, 'UICheckButtonTemplate')
 	btn:SetSize(26, 26)
@@ -911,7 +911,7 @@ function A:create_cfavs_checkbox()
 			-- Or run `cfavs_update` here and pass a `cfavs_update_done` flag to `transitioncheck`.
 			A.transitioncheck()
 		else
-			A:cfavs_update()
+			A.cfavs_update()
 		end
 	end)
 	btn:SetScript('OnLeave', function() GameTooltip:Hide() end)

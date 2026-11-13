@@ -577,9 +577,9 @@ local function slashfunc(msg)
 		tinsert(args, arg)
 	end
 	if args[1] == 'd' or args[1] == 'dis' then
-		A:dismiss_and_disable()
+		A.dismiss_and_disable()
 	elseif args[1] == 'dd' or args[1] == 'debd' then
-		A:debug_display()
+		A.debug_display()
 	elseif args[1] == 'dm' or args[1] == 'debug' then
 		A.debugmode_toggle()
 	elseif args[1] == 'vvv' then
@@ -591,13 +591,13 @@ local function slashfunc(msg)
 	elseif args[1] == 'v0' then
 		A.verbosity_mute()
 	elseif args[1] == 'a' or args[1] == 'auto' then
-		A:auto_toggle()
+		A.auto_toggle()
 	elseif args[1] == 'n' or args[1] == 'new' then
-		A:new_pet(nil, true)
+		A.new_pet(nil, true)
 	elseif args[1] == 'f' or args[1] == 'fav' then
-		A:favs_toggle(args[2])
+		A.favs_toggle(args[2])
 	elseif args[1] == 'aev' or args[1] == 'altevents' then -- Probably better to leave this undocumented
-		A:event_toggle()
+		A.event_toggle()
 	elseif args[1] == 'c' or args[1] == 'char' then
 		A.charfavs_slash_toggle()
 	elseif (args[1] == 'p' or args[1] == 'prev') and tonumber(args[2]) then
@@ -607,7 +607,7 @@ local function slashfunc(msg)
 	elseif args[1] == 's' or args[1] == 'status' then
 		A.status_display()
 	elseif tonumber(args[1]) then
-		A:timer_slash_cmd(args[1])
+		A.timer_slash_cmd(args[1])
 	elseif args[1] == 'sr' then
 		A.dr_summoning_toggle()
 	elseif args[1] == 't' or args[1] == 'target' then
@@ -646,7 +646,7 @@ A.protect_slash_pw()
 	Commands
 ---------------------------------------------------------------------------]]--
 
-function A:dismiss_and_disable()
+function A.dismiss_and_disable()
 	A.dismiss_pet()
 	db.autoEnabled = false
 	A.events:unregister_pw_events()
@@ -678,7 +678,7 @@ function A.verbosity_mute()
 	addonprint('Verbosity: mute (0).')
 end
 
-function A:auto_toggle()
+function A.auto_toggle()
 	if db.autoEnabled then
 		db.autoEnabled = false
 		A.events:unregister_pw_events()
@@ -690,7 +690,7 @@ function A:auto_toggle()
 	addonprint(format('Pet auto-summoning %s.', db.autoEnabled and 'enabled' or 'disabled'))
 end
 
-function A:event_toggle()
+function A.event_toggle()
 	db.eventAlt = not db.eventAlt
 	if db.autoEnabled then
 		A.events:unregister_summon_events()
@@ -708,7 +708,7 @@ function A:event_toggle()
 	)
 end
 
-function A:favs_toggle(arg2)
+function A.favs_toggle(arg2)
 	if arg2 then
 		arg2 = tonumber(arg2)
 		if not arg2 or arg2 < 0 or arg2 > 1 then
@@ -759,7 +759,7 @@ function A:favs_toggle(arg2)
 		)
 	end
 	A.pool_initialized, A.pet_verified = false, false
-	if db.autoEnabled then A:new_pet() end
+	if db.autoEnabled then A.new_pet() end
 end
 
 function A.charfavs_slash_toggle() -- for slash command only
@@ -769,15 +769,15 @@ function A.charfavs_slash_toggle() -- for slash command only
 -- 	if db.autoEnabled then
 -- 		A.transitioncheck()
 -- 	else -- Needed for a correct display of char/normal favs in the PJ
--- 		A:cfavs_update()
+-- 		A.cfavs_update()
 -- 	end
 	if db.autoEnabled then
 		-- TODO: is this change benificial?
 		-- I tend to think that we should auto-switch to favsOnly when char favs are activated
-		A:cfavs_update()
+		A.cfavs_update()
 		A.initialize_pool()
 	else -- Needed for a correct display of char/normal favs in the PJ
-		A:cfavs_update()
+		A.cfavs_update()
 	end
 	if PetWalkerCharFavsCheckbox then
 		PetWalkerCharFavsCheckbox:SetChecked(dbc.charFavsEnabled)
@@ -812,7 +812,7 @@ local function is_acceptable_timervalue(v)
 	return (v >= 1 and v <= 60*60*24*3 or v == 0)
 end
 
-function A:timer_slash_cmd(value)
+function A.timer_slash_cmd(value)
 	value = tonumber(value)
 	if is_acceptable_timervalue(value) or db.debugMode then
 		db.newPetTimer = value * 60
@@ -878,8 +878,8 @@ BINDING_NAME_PETWALKER_PREVIOUS_PET = 'Summon Previous Pets'
 BINDING_NAME_PETWALKER_TARGET_PET = 'Summon Same Pet as Target'
 BINDING_NAME_PETWALKER_DISMISS_PET = 'Dismiss Pet & Disable Auto-Summoning'
 
-function PetWalker_binding_toggle_autosummon() A:auto_toggle() end
-function PetWalker_binding_new_pet() A:new_pet(nil, true) end
+function PetWalker_binding_toggle_autosummon() A.auto_toggle() end
+function PetWalker_binding_new_pet() A.new_pet(nil, true) end
 function PetWalker_binding_previous_pet() A.previous_pet() end
-function PetWalker_binding_target_pet() A:summon_targetpet() end
-function PetWalker_binding_dismiss_and_disable() A:dismiss_and_disable() end
+function PetWalker_binding_target_pet() A.summon_targetpet() end
+function PetWalker_binding_dismiss_and_disable() A.dismiss_and_disable() end
