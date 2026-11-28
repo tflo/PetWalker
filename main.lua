@@ -42,6 +42,12 @@ local time = _G.time
 
 local debugprint = A.debugprint
 
+local IS_FOREVER, IS_RETAIL do
+	local i = select(4, GetBuildInfo())
+	IS_FOREVER = i >= 16000 and i < 20000
+	IS_RETAIL = i > 100000
+end
+
 --[[===========================================================================
 	Some Variables/Constants/Flags
 ===========================================================================]]--
@@ -176,8 +182,13 @@ local function stop_auto_summon(now)
 	-- Prevent summoning and add extra throttle
 
 -- 	throttle_reason = nil
+	-- Forever seems to not allow summoning while mounted for any pet
+	-- https://github.com/tflo/PetWalker/issues/38
+	if IS_FOREVER and IsMounted() then
+		throttle = 5 -- throttle_reason = 'forevermounted'
+		debugprint 'We are mounted and in Forever!'
 	-- Impossible to summon in flight, but this prevents wrong 'restored' messages
-	if is_inair() then
+	elseif is_inair() then
 		throttle = 5 -- throttle_reason = 'inair'
 		debugprint 'We are in the air!'
 	elseif InCombatLockdown()
