@@ -4,6 +4,12 @@ To see all commits, including all alpha changes, [***go here***](https://github.
 
 ## Releases
 
+#### 3.1.4 (2026-11-28)
+
+- Forever: Prevent summoning attempts while mounted, as the game doesn’t seem to allow it. Thanks to @smieciareczka, [issue 38](https://github.com/tflo/PetWalker/issues/38).
+- toc: add 120107 flag, remove old ones.
+- Possibly introduced new bugs by refactoring things that didn’t really need refactoring.
+
 #### 3.1.3 (2026-11-13)
 
 - Fix a logic flaw in Summon Previous Pet (`/pw p`):
