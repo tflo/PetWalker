@@ -37,7 +37,6 @@ local IsStealthed = _G.IsStealthed
 -- local UnitIsControlling = _G.UnitIsControlling
 local UnitChannelInfo = _G.UnitChannelInfo
 local C_PlayerInfo_GetGlidingInfo = C_PlayerInfo.GetGlidingInfo
-local GetInstanceInfo = _G.GetInstanceInfo
 local time = _G.time
 
 local debugprint = A.debugprint
@@ -180,8 +179,13 @@ local function stop_auto_summon(now)
 	end
 
 	-- Prevent summoning and add extra throttle
+	-- TODO: Make some of these throttles event-toggled:
+	-- AT least for these we can make use of an enabler and disabler event:
+	-- Combat: PLAYER_IN_COMBAT_CHANGED
+	-- Forever-mounted: PLAYER_MOUNT_DISPLAY_CHANGED
+	-- But test if the events behave the same in Forever!
 
--- 	throttle_reason = nil
+	-- throttle_reason = nil
 	-- Forever seems to not allow summoning while mounted for any pet
 	-- https://github.com/tflo/PetWalker/issues/38
 	if IS_FOREVER and IsMounted() then
