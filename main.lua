@@ -150,16 +150,16 @@ end
 -- To test against if pet-on-back aura is found (AFAIK, only Daisy)
 local function saved_pet_is_backpet()
 	local backpet = 2780 -- Daisy
-	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
-	return A.id_to_species(db.recentPets[1]) == backpet
+	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
+	return A.id_to_species(this_db.recentPets[1]) == backpet
 end
 
 -- To test against if pet-on-shoulder aura is found
 local function saved_pet_is_shoulderpet()
 	local shoulderpets = { 2526, 1997, 2185 } -- Feathers, Crackers, Cap'n Crackers
-	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
+	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	for _, species in ipairs(shoulderpets) do
-		if A.id_to_species(db.recentPets[1]) == species then return true end
+		if A.id_to_species(this_db.recentPets[1]) == species then return true end
 	end
 end
 
@@ -415,8 +415,8 @@ end
 function A.restore_pet()
 	local now = time()
 	local savedpet
-	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
-	savedpet = db.recentPets[1]
+	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
+	savedpet = this_db.recentPets[1]
 	time_restore_pet = now
 	if savedpet then
 		debugprint '‹restore_pet()› restored saved pet'
@@ -499,17 +499,17 @@ end
 
 function A.previous_pet()
 	if stop_manual_summon() then return end
-	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
-	if #db.recentPets > 1 then
+	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
+	if #this_db.recentPets > 1 then
 		-- Rotate: move current (1) to end; don't do if current is excluded, as it isn't in the table.
 		-- Also if no pet is out for whatever reason, we want idx1, not idx2.
 		local current = C_PetJournal_GetSummonedPetGUID()
 		if current and not is_excluded_by_species(A.id_to_species(current)) then
-			local idx1 = table.remove(db.recentPets, 1)
-			table.insert(db.recentPets, idx1)
+			local idx1 = table.remove(this_db.recentPets, 1)
+			table.insert(this_db.recentPets, idx1)
 		end
-		A.set_sum_msg_to_previouspet(db.recentPets[1])
-		A.summon_pet(db.recentPets[1], true)
+		A.set_sum_msg_to_previouspet(this_db.recentPets[1])
+		A.summon_pet(this_db.recentPets[1], true)
 	else
 		A.msg_no_previous_pet()
 	end
@@ -624,11 +624,11 @@ function A.transitioncheck(checks_done)
 	-- TODO: shouldn't we initialize here instead?!
 	A.cfavs_update()
 	local actpet = C_PetJournal_GetSummonedPetGUID()
-	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
-	if not actpet or actpet ~= db.recentPets[1] then savedpet = db.recentPets[1] end
+	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
+	if not actpet or actpet ~= this_db.recentPets[1] then savedpet = this_db.recentPets[1] end
 	if A.current_zone == 1970 then -- Pocopoc issue
 		if A.id_to_species(savedpet) == 3247 or A.id_to_species(actpet) == 3247 then
-			savedpet = db.recentPets[2]
+			savedpet = this_db.recentPets[2]
 		end
 	end
 	if savedpet and savedpet_is_summonable then
