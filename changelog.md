@@ -4,6 +4,13 @@ To see all commits, including all alpha changes, [***go here***](https://github.
 
 ## Releases
 
+#### 3.1.5 (2026-12-05)
+
+- Fix a bug that could happen when a pet from the char favs was summoned. [Issue 39](https://github.com/tflo/PetWalker/issues/39); thanks to @tnewman112369-droid for reporting!
+    - The bug slipped through because of sloppy naming of a function-local DB reference.
+    - Make the naming explicit also in all other functions that create local table references.
+- Remove no longer needed interface compatibility flags from the toc.
+
 #### 3.1.4 (2026-11-28)
 
 - Forever: Prevent summoning attempts while mounted, as the game doesn’t seem to allow it. Thanks to @smieciareczka, [issue 38](https://github.com/tflo/PetWalker/issues/38).
