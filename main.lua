@@ -671,18 +671,19 @@ function A.save_pet()
 		return
 	end
 	-- NewRecents
-	local db = dbc.charFavsEnabled and db.favsOnly and dbc or db
-	if db.recentPets[1] == actpet then return end
-	for i = #db.recentPets, 1, -1 do
-		if db.recentPets[i] == actpet then
-			table.remove(db.recentPets, i)
+	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
+	if this_db.recentPets[1] == actpet then return end
+	for i = #this_db.recentPets, 1, -1 do
+		if this_db.recentPets[i] == actpet then
+			table.remove(this_db.recentPets, i)
 			debugprint('‹save_pet()› deduped recent pets at idx:', i)
 			-- A.msg_recents_dupe_removed(i)
 		end
 	end
-	table.insert(db.recentPets, 1, actpet)
-	while #db.recentPets > db.numRecents do
-		table.remove(db.recentPets)
+	table.insert(this_db.recentPets, 1, actpet)
+	-- numRecents exists only in the global db! (issue 39)
+	while #this_db.recentPets > db.numRecents do
+		table.remove(this_db.recentPets)
 	end
 	-- TOOD:
 	-- A.time_newpet_success = now
