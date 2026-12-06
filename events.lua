@@ -77,15 +77,7 @@ local function ADDON_LOADED(addon)
 		end
 		--]]
 		A.cfavs_button = A.create_cfavs_checkbox()
-		hooksecurefunc('CollectionsJournal_UpdateSelectedTab', function(self)
-			local selected = PanelTemplates_GetSelectedTab(self)
-			if selected == 2 then
-				A.cfavs_button:SetChecked(dbc.charFavsEnabled)
-				A.cfavs_button:Show()
-			else
-				A.cfavs_button:Hide()
-			end
-		end)
+		A.cfavs_button:SetChecked(dbc.charFavsEnabled)
 	end
 end
 
