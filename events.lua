@@ -90,6 +90,7 @@ local function ADDON_LOADED(addon)
 		if C_AddOns.IsAddOnLoaded 'PetMatch' then A.petmatch_loaded = true end
 		A.cfavs_button = A.create_cfavs_checkbox()
 		A.cfavs_button:SetChecked(dbc.charFavsEnabled)
+		A.on_favsmode_set()
 	end
 end
 
