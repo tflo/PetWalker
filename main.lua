@@ -961,6 +961,7 @@ function A.create_cfavs_checkbox()
 	end)
 	btn:SetScript('OnClick', function()
 		dbc.charFavsEnabled = not dbc.charFavsEnabled
+		btn:SetChecked(dbc.charFavsEnabled)
 		A.on_favsmode_set()
 		if db.autoEnabled then A.transitioncheck() end
 	end)
