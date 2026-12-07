@@ -569,7 +569,7 @@ end
 -- A.instance_toggle
 -- A.auto_toggle
 
-function A.transitioncheck(checks_done, cfavsupdate_done)
+function A.transitioncheck(checks_done)
 	if not checks_done then
 		if A.is_initial_login then
 			A.saved_pet_summonability_check()
@@ -621,8 +621,8 @@ function A.transitioncheck(checks_done, cfavsupdate_done)
 	-- TODO: leverage nopet_instance() to get the instance ID
 	A.current_zone = C_Map_GetBestMapForUnit 'player'
 	local savedpet
-	-- TODO: shouldn't we initialize here instead?!
-	if not cfavsupdate_done then A.on_favsmode_set() end
+	-- This shouldn't be necessary here, as we call it at load time and when favs mode is changed.
+	-- if not on_favsmode_set_done then A.on_favsmode_set() end
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if not actpet or actpet ~= this_db.recentPets[1] then savedpet = this_db.recentPets[1] end
@@ -961,11 +961,8 @@ function A.create_cfavs_checkbox()
 	end)
 	btn:SetScript('OnClick', function()
 		dbc.charFavsEnabled = not dbc.charFavsEnabled
-		-- `transitioncheck` is throttled, but we want the display to update immediatly after
-		-- clicking the checkbox. So let's do on_favsmode_set independently, but don't run it again
-		-- from within `transitioncheck` (arg2 is `cfavsupdate_done`).
 		A.on_favsmode_set()
-		if db.autoEnabled then A.transitioncheck(nil, true) end
+		if db.autoEnabled then A.transitioncheck() end
 	end)
 	btn:SetScript('OnLeave', function() GameTooltip:Hide() end)
 	local label = btn:CreateFontString(nil, 'OVERLAY')
