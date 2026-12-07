@@ -13,6 +13,7 @@ The addon helps you to always have a companion pet out (summoned). You can choos
 
 ## Features
 
+- New Dezember 2026 (v3.2): The char-specific-favorites system should now be compatible with PetMatch.
 - New September 2026 (v3.1): Different instance modes (restrictions). See `/pw i` in the Settings section.
 - New July 2026 (v3.0): Configurable probability (see section “Advanced setting: Configurable probability of favorite pets”).
 
@@ -36,7 +37,7 @@ The addon helps you to always have a companion pet out (summoned). You can choos
 - Lightweight in terms of CPU and memory usage.
 - Alt friendly: All settings are account wide (except for char-specific favorite pets, ofc).
 - For obvious reasons, conflicting with any similar addon that auto-summons pets.
-- Fully compatible with [Rematch](https://www.curseforge.com/wow/addons/rematch).
+- Fully compatible with [Rematch](https://www.curseforge.com/wow/addons/rematch) and [PetMatch](https://www.curseforge.com/wow/addons/petmatch).
 
 ---
 
