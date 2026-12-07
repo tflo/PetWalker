@@ -772,19 +772,9 @@ end
 function A.charfavs_slash_toggle() -- for slash command only
 	dbc.charFavsEnabled = not dbc.charFavsEnabled
 	A.pool_initialized, A.pet_verified = false, false
-	-- Pre-3.0
--- 	if db.autoEnabled then
--- 		A.transitioncheck()
--- 	else -- Needed for a correct display of char/normal favs in the PJ
--- 		A.on_favsmode_set()
--- 	end
+	A.on_favsmode_set()
 	if db.autoEnabled then
-		-- TODO: is this change benificial?
-		-- I tend to think that we should auto-switch to favsOnly when char favs are activated
-		A.on_favsmode_set()
 		A.initialize_pool()
-	else -- Needed for a correct display of char/normal favs in the PJ
-		A.on_favsmode_set()
 	end
 	if PetWalkerCharFavsCheckbox then
 		PetWalkerCharFavsCheckbox:SetChecked(dbc.charFavsEnabled)
