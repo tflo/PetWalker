@@ -622,7 +622,7 @@ function A.transitioncheck(checks_done, cfavsupdate_done)
 	A.current_zone = C_Map_GetBestMapForUnit 'player'
 	local savedpet
 	-- TODO: shouldn't we initialize here instead?!
-	if not cfavsupdate_done then A.cfavs_update() end
+	if not cfavsupdate_done then A.on_favsmode_set() end
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if not actpet or actpet ~= this_db.recentPets[1] then savedpet = this_db.recentPets[1] end
@@ -882,8 +882,8 @@ local C_PetJournal_PetIsFavorite_orig, C_PetJournal_SetFavorite_orig, C_PetJourn
 -- The fav markers never worked in Rematch and I haven't investigated why; probably it uses
 -- `GetPetInfoByPetID` which we don't modify. (The Set Favorite in Rematch's context menu
 -- used to work – until 12.1 or 12.1.7, not sure.)
-function A.cfavs_update()
-	debugprint '‹cfavs_update()› called'
+function A.on_favsmode_set()
+	debugprint '‹on_favsmode_set()› called'
 
 	if dbc.charFavsEnabled then
 		C_PetJournal_PetIsFavorite_orig = C_PetJournal_PetIsFavorite_orig or C_PetJournal_PetIsFavorite
@@ -922,7 +922,7 @@ function A.cfavs_update()
 	refresh_GUIpetlists()
 	A.PET_JOURNAL_LIST_UPDATE()
 
-	debugprint '‹cfavs_update()› completed'
+	debugprint '‹on_favsmode_set()› completed'
 end
 
 --[[===========================================================================
@@ -962,9 +962,9 @@ function A.create_cfavs_checkbox()
 	btn:SetScript('OnClick', function()
 		dbc.charFavsEnabled = not dbc.charFavsEnabled
 		-- `transitioncheck` is throttled, but we want the display to update immediatly after
-		-- clicking the checkbox. So let's do cfavs_update independently, but don't run it again
+		-- clicking the checkbox. So let's do on_favsmode_set independently, but don't run it again
 		-- from within `transitioncheck` (arg2 is `cfavsupdate_done`).
-		A.cfavs_update()
+		A.on_favsmode_set()
 		if db.autoEnabled then A.transitioncheck(nil, true) end
 	end)
 	btn:SetScript('OnLeave', function() GameTooltip:Hide() end)
