@@ -853,8 +853,6 @@ end
 	Char Favs
 ===========================================================================]]--
 
-local C_PetJournal_PetIsFavorite1, C_PetJournal_SetFavorite1, C_PetJournal_GetPetInfoByIndex1
-
 local function refresh_GUIpetlists(is_needed)
 	if not is_needed and not PetJournal:IsVisible() then return end
 	if A.petmatch_loaded then
@@ -876,36 +874,42 @@ local function refresh_GUIpetlists(is_needed)
 	end
 end
 
+local C_PetJournal_PetIsFavorite_orig, C_PetJournal_SetFavorite_orig, C_PetJournal_GetPetInfoByIndex_orig
 
 -- Largely unaltered code from NugMiniPet
+-- TODO: find a cleaner way to set and display cfavs
 function A.cfavs_update()
 	debugprint '‹cfavs_update()› called'
+
 	if dbc.charFavsEnabled then
-		C_PetJournal_PetIsFavorite1 = C_PetJournal_PetIsFavorite1 or C_PetJournal_PetIsFavorite
-		C_PetJournal_SetFavorite1 = C_PetJournal_SetFavorite1 or C_PetJournal_SetFavorite
-		C_PetJournal_GetPetInfoByIndex1 = C_PetJournal_GetPetInfoByIndex1 or C_PetJournal_GetPetInfoByIndex
-		C_PetJournal_PetIsFavorite = function(petGUID) return dbc.charFavs[petGUID] or false end
-		C_PetJournal_SetFavorite = function(petGUID, new)
+		C_PetJournal_PetIsFavorite_orig = C_PetJournal_PetIsFavorite_orig or C_PetJournal_PetIsFavorite
+		C_PetJournal_SetFavorite_orig = C_PetJournal_SetFavorite_orig or C_PetJournal_SetFavorite
+		C_PetJournal_GetPetInfoByIndex_orig = C_PetJournal_GetPetInfoByIndex_orig or C_PetJournal_GetPetInfoByIndex
+
+		C_PetJournal_PetIsFavorite = function(petID) return dbc.charFavs[petID] or false end
+
+		C_PetJournal_SetFavorite = function(petID, new)
 			if new == 1 then
-				dbc.charFavs[petGUID] = true
+				dbc.charFavs[petID] = true
 			else
-				dbc.charFavs[petGUID] = nil
+				dbc.charFavs[petID] = nil
 			end
 			-- Immediately update pet lists, and run whatever we run @ PET_JOURNAL_LIST_UPDATE
 			refresh_GUIpetlists(true)
 			A.PET_JOURNAL_LIST_UPDATE()
 		end
-		local gpi = C_PetJournal_GetPetInfoByIndex1
+		-- https://warcraft.wiki.gg/wiki/API:C_PetJournal.GetPetInfoByIndex
 		C_PetJournal_GetPetInfoByIndex = function(...)
-			local petGUID, speciesID, isOwned, customName, level, favorite, isRevoked, name, icon, petType, creatureID, sourceText, description, isWildPet, canBattle, arg1, arg2, arg3 = gpi(...)
-			local customFavorite = C_PetJournal_PetIsFavorite(petGUID)
-			return petGUID, speciesID, isOwned, customName, level, customFavorite, isRevoked, name, icon, petType, creatureID, sourceText, description, isWildPet, canBattle, arg1, arg2, arg3
+			local petID, speciesID, owned, customName, level, favorite, isRevoked, speciesName, icon, petType, companionID, tooltip, description, isWild, canBattle, isTradeable, isUnique, obtainable, future1, future2 = C_PetJournal_GetPetInfoByIndex_orig(...)
+			local char_favorite = C_PetJournal_PetIsFavorite(petID)
+			return petID, speciesID, owned, customName, level, char_favorite, isRevoked, speciesName, icon, petType, companionID, tooltip, description, isWild, canBattle, isTradeable, isUnique, obtainable, future1, future2
 		end
 	else
-		if C_PetJournal_PetIsFavorite1 then C_PetJournal_PetIsFavorite = C_PetJournal_PetIsFavorite1 end
-		if C_PetJournal_SetFavorite1 then C_PetJournal_SetFavorite = C_PetJournal_SetFavorite1 end
-		if C_PetJournal_GetPetInfoByIndex1 then C_PetJournal_GetPetInfoByIndex = C_PetJournal_GetPetInfoByIndex1 end
+		if C_PetJournal_PetIsFavorite_orig then C_PetJournal_PetIsFavorite = C_PetJournal_PetIsFavorite_orig end
+		if C_PetJournal_SetFavorite_orig then C_PetJournal_SetFavorite = C_PetJournal_SetFavorite_orig end
+		if C_PetJournal_GetPetInfoByIndex_orig then C_PetJournal_GetPetInfoByIndex = C_PetJournal_GetPetInfoByIndex_orig end
 	end
+
 	_G.C_PetJournal.PetIsFavorite = C_PetJournal_PetIsFavorite
 	_G.C_PetJournal.SetFavorite = C_PetJournal_SetFavorite
 	_G.C_PetJournal.GetPetInfoByIndex = C_PetJournal_GetPetInfoByIndex
