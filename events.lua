@@ -76,6 +76,18 @@ local function ADDON_LOADED(addon)
 			end)
 		end
 		--]]
+		-- After the widget functions rework of 12.1.7 and Forever, we expect this to get removed soon!
+		-- It's not crucial for PW to work, but used for updating the Pet Journal list when changing
+		-- char favs.
+		if type(PetJournal_UpdatePetList) ~= 'function' then
+			PetJournal_UpdatePetList = function()
+				if A.user_is_author then
+					print('\124cnRED_FONT_COLOR:Blizz removed `PetJournal_UpdatePetList`!')
+					PlaySoundFile(636591)
+				end
+			end
+		end
+		if C_AddOns.IsAddOnLoaded 'PetMatch' then A.petmatch_loaded = true end
 		A.cfavs_button = A.create_cfavs_checkbox()
 		A.cfavs_button:SetChecked(dbc.charFavsEnabled)
 	end
