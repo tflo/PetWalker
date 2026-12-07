@@ -238,7 +238,6 @@ local function FIRST_FRAME_RENDERED()
 		A.msg_login()
 		A.msg_db_updated()
 	end)
-	A.user_is_author = tf6 and tf6.user_is_tflo
 end
 
 local function PLAYER_LOGOUT()
