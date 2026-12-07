@@ -569,7 +569,7 @@ end
 -- A.instance_toggle
 -- A.auto_toggle
 
-function A.transitioncheck(checks_done)
+function A.transitioncheck(checks_done, cfavsupdate_done)
 	if not checks_done then
 		if A.is_initial_login then
 			A.saved_pet_summonability_check()
@@ -622,7 +622,7 @@ function A.transitioncheck(checks_done)
 	A.current_zone = C_Map_GetBestMapForUnit 'player'
 	local savedpet
 	-- TODO: shouldn't we initialize here instead?!
-	A.cfavs_update()
+	if not cfavsupdate_done then A.cfavs_update() end
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if not actpet or actpet ~= this_db.recentPets[1] then savedpet = this_db.recentPets[1] end
@@ -927,14 +927,11 @@ function A.create_cfavs_checkbox()
 	end)
 	btn:SetScript('OnClick', function()
 		dbc.charFavsEnabled = not dbc.charFavsEnabled
-		if db.autoEnabled then
-			-- TODO: We should bypass the throttle from `stop_auto_summon` here; otherwise `cfavs_update`
-			-- inside `transitioncheck` will not run if the user ticks/unticks quickly.
-			-- Or run `cfavs_update` here and pass a `cfavs_update_done` flag to `transitioncheck`.
-			A.transitioncheck()
-		else
-			A.cfavs_update()
-		end
+		-- `transitioncheck` is throttled, but we want the display to update immediatly after
+		-- clicking the checkbox. So let's do cfavs_update independently, but don't run it again
+		-- from within `transitioncheck` (arg2 is `cfavsupdate_done`).
+		A.cfavs_update()
+		if db.autoEnabled then A.transitioncheck(nil, true) end
 	end)
 	btn:SetScript('OnLeave', function() GameTooltip:Hide() end)
 	local label = btn:CreateFontString(nil, 'OVERLAY')
