@@ -906,7 +906,13 @@ function A.create_cfavs_checkbox()
 		CreateFrame('CheckButton', 'PetWalkerCharFavsCheckbox', PetJournal, 'UICheckButtonTemplate')
 	btn:SetSize(26, 26)
 	btn:SetHitRectInsets(-2, -80, -2, -2)
-	btn:SetPoint('BOTTOMLEFT', PetJournal, 'BOTTOMLEFT', 400, 1)
+	if C_AddOns.IsAddOnLoaded 'PetMatch' then
+		-- Positioning for the PetMatch GUI
+		btn:SetPoint('BOTTOMLEFT', PetJournal, 'BOTTOMLEFT', 330, 1)
+	else
+		-- Blizz Pet Journal; takes the Rematch checkbox into account
+		btn:SetPoint('BOTTOMLEFT', PetJournal, 'BOTTOMLEFT', 400, 1)
+	end
 	-- btn:SetChecked(dbc.charFavsEnabled)
 	btn:SetScript('OnEnter', function(self)
 		GameTooltip:SetOwner(self, 'ANCHOR_TOPLEFT')

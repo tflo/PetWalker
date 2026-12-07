@@ -76,12 +76,8 @@ local function ADDON_LOADED(addon)
 			end)
 		end
 		--]]
-		-- Not worth adjusting the checkbox position for PetMatch, as this thing
-		-- isn't compatible with our char favs anyway.
-		if not C_AddOns.IsAddOnLoaded 'PetMatch' then
-			A.cfavs_button = A.create_cfavs_checkbox()
-			A.cfavs_button:SetChecked(dbc.charFavsEnabled)
-		end
+		A.cfavs_button = A.create_cfavs_checkbox()
+		A.cfavs_button:SetChecked(dbc.charFavsEnabled)
 	end
 end
 
