@@ -869,8 +869,8 @@ function A.cfavs_update()
 			else
 				dbc.charFavs[petGUID] = nil
 			end
-			if PetJournal then PetJournal_OnEvent(PetJournal, 'PET_JOURNAL_LIST_UPDATE') end
-			A.PET_JOURNAL_LIST_UPDATE() -- Do not remove this
+			PetJournal_UpdatePetList()
+			A.PET_JOURNAL_LIST_UPDATE()
 		end
 		local gpi = C_PetJournal_GetPetInfoByIndex1
 		C_PetJournal_GetPetInfoByIndex = function(...)
@@ -886,8 +886,8 @@ function A.cfavs_update()
 	_G.C_PetJournal.PetIsFavorite = C_PetJournal_PetIsFavorite
 	_G.C_PetJournal.SetFavorite = C_PetJournal_SetFavorite
 	_G.C_PetJournal.GetPetInfoByIndex = C_PetJournal_GetPetInfoByIndex
-	if PetJournal then PetJournal_OnEvent(PetJournal, 'PET_JOURNAL_LIST_UPDATE') end
 	A.PET_JOURNAL_LIST_UPDATE() -- Do not remove this
+		PetJournal_UpdatePetList()
 	debugprint '‹cfavs_update()› completed'
 end
 
