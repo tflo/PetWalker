@@ -4,22 +4,35 @@ To see all commits, including all alpha changes, [***go here***](https://github.
 
 ## Releases
 
+#### 3.2.0 (2026-12-07)
+
+- Remove the old hook for the Pet Journal char favs checkbox, as it caused the checkbox to always hide after the recent 12.1.7 / Forever API changes.
+    - Seems it was redundant already before, since the visibility is handled by the parent frame.
+- **Compatibility with the “PetMatch” addon** (a Rematch clone):
+    - Adjust position of the char favs checkbox.
+    - You should now be able to set/unset a pet as char favorite (while in char favs mode) via PetMatch’s contextual menu.
+    - While in char favs mode, your char favs should be marked correctly as favorites (star), and also be sorted topmost, if this option is enabled in PetMatch.
+    - Favorite marks and sorting should now update immediately after toggling char/global favs and after setting/unsetting a pet as fav.
+    - Note that this works only with PetMatch 1.25.0 or later.
+    - As I’m not a PetMatch user, this is not tested thoroughly. So please report any issues you run into at the [Issue tracker](https://github.com/tflo/PetWalker/issues).
+- Minor optimizations.
+
 #### 3.1.5 (2026-12-05)
 
-- Fix a bug that could happen when a pet from the char favs was summoned. [Issue 39](https://github.com/tflo/PetWalker/issues/39); thanks to @tnewman112369-droid for reporting!
+- **Fix a bug** that could happen when a pet from the char favs was summoned. [Issue 39](https://github.com/tflo/PetWalker/issues/39); thanks to @tnewman112369-droid for reporting!
     - The bug slipped through because of sloppy naming of a function-local DB reference.
     - Make the naming explicit also in all other functions that create local table references.
 - Remove no longer needed interface compatibility flags from the toc.
 
 #### 3.1.4 (2026-11-28)
 
-- Forever: Prevent summoning attempts while mounted, as the game doesn’t seem to allow it. Thanks to @smieciareczka, [issue 38](https://github.com/tflo/PetWalker/issues/38).
+- **Forever: Prevent summoning attempts while mounted,** as the game doesn’t seem to allow it. Thanks to @smieciareczka, [issue 38](https://github.com/tflo/PetWalker/issues/38).
 - toc: add 120107 flag, remove old ones.
 - Possibly introduced new bugs by refactoring things that didn’t really need refactoring.
 
 #### 3.1.3 (2026-11-13)
 
-- Fix a logic flaw in Summon Previous Pet (`/pw p`):
+- **Fix a logic flaw in Summon Previous Pet** (`/pw p`):
     - If you summoned your Guild Herald or Guild Page vendor pet (e.g. for selling junk in an instance), and then pressed your Previous Pet keybind (or used the slash command), PW summoned the pre-previous pet instead of the previous one.
     - This happened because the above vendor pets are on the Ignore list, and as such never make it into the Recents list, so the summoned pet from position 2 was actually the one before the previous pet (and not the one before the current pet).
     - Now you should correctly get your previous pet also if the current pet is an ignored pet.

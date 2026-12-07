@@ -877,7 +877,11 @@ end
 local C_PetJournal_PetIsFavorite_orig, C_PetJournal_SetFavorite_orig, C_PetJournal_GetPetInfoByIndex_orig
 
 -- Largely unaltered code from NugMiniPet
--- TODO: find a cleaner way to set and display cfavs
+-- An extremely ugly hack, but probably the only way to make char favs recognized as favs
+-- universally, i.e. also outside PW (Pet Hournal, PetMatch).
+-- The fav markers never worked in Rematch and I haven't investigated why; probably it uses
+-- `GetPetInfoByPetID` which we don't modify. (The Set Favorite in Rematch's context menu
+-- used to work – until 12.1 or 12.1.7, not sure.)
 function A.cfavs_update()
 	debugprint '‹cfavs_update()› called'
 

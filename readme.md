@@ -80,7 +80,7 @@ Most things are done via the chat console interface. The base command is `/pw`; 
     - Note that this works only with the filters or search box in Blizz’s Pet Journal, not in Rematch.
     - If you set the pool to Favorites, make sure that your favorites are not excluded by the Pet Journal filters or search string.
     - For the `/pw f <number>` setting (new in v3.0, July 2026), see “Advanced setting: Configurable probability” below.
-- `/pw c` : Toggle global vs char-specific favorites. (Applies if Favorites are enabled via `/pw f`.) You can also use the Petwalker “Char Favs” checkbox in the Pet Journal, at the bottom.
+- `/pw c` : Toggle global vs char-specific favorites. (Applies if Favorites are enabled via `/pw f`.) You can also use the Petwalker “Char Favs” checkbox in the Pet Journal (or PetMatch), at the bottom.
 - `/pw p <number>` : Set how many of your previous pets should be remembered (1 to 20; default: 3).
 - `/pw i` : [New in v3.1, September 2026] Toggle instance restrictions between Normal (default) and Strict:
     - _Normal:_ Auto-summoning/restoring disabled in M+ Keys, Arena, Heroic Raid, Mythic Raid. In all other instances, PW works just like in the open world.
@@ -132,9 +132,11 @@ In the Pet Journal, at the bottom, you’ll find a “Char Favs” checkbox. Thi
 1. Set PetWalker to ‘char-specific favorites’ (toggle command: `/pw c`).
 2. Set your favorites as usual in the Pet Journal (or Rematch).
 
-In the Pet Journal, char-specific favorites are only visually marked with the fav star when you are in char-specific favorites mode; in normal favorites mode, your normal (global) favourites are marked with a star. (In Rematch, they are never visually marked. However, you can set/unset them there using the context menu (right-click), just like in the Pet Journal).
+In the Pet Journal (or PetMatch), char-specific favorites are only visually marked with the fav star when you are in char-specific favorites mode; in normal favorites mode, your normal (global) favourites are marked with a star.
 
 Unlike the global favorites, these char-specific favorites are not sorted at the top of the Pet Journal list. However, the Status display (`/pw s` command) will show you a list of your current char-specific favorites. This makes them easier to identify, for example if you want to remove a pet from your favorites.
+
+In PetMatch, they should be sorted correctly. In Rematch, you currently cannot see or set/unset char favorites.
 
 ### I do not want to summon a new pet every `n` minutes, I just want to keep my current pet out
 

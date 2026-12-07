@@ -61,7 +61,7 @@ local function ADDON_LOADED(addon)
 		end)
 
 	elseif addon == 'Blizzard_Collections' then
-		-- By all measures, this should come after all 3rd-party addons, so safe to stop here.
+		-- This should come after all 3rd-party addons, so safe to stop here.
 		A.events:UnregisterEvent 'ADDON_LOADED'
 		--[[ -- Currently disabled due to DF changes
 		for i, btn in ipairs(PetJournal.listScroll.buttons) do
@@ -224,7 +224,7 @@ local function PET_BATTLE_OVER()
 end
 
 local function PET_JOURNAL_LIST_UPDATE()
-	A.debugprint '"PET_JOURNAL_LIST_UPDATE" sets ‹pool_initialized› = false'
+	A.debugprint '"PET_JOURNAL_LIST_UPDATE" fired; ‹pool_initialized› = false'
 	A.pool_initialized = false
 end
 A.PET_JOURNAL_LIST_UPDATE = PET_JOURNAL_LIST_UPDATE -- Used in main
