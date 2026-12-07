@@ -307,6 +307,13 @@ function A.msg_pet_summon_failed()
 	addonprint(CLR.WARN() .. "You don't meet the conditions for summoning a pet right now.")
 end
 
+-- Basically a debugprint, but since we don't use PetMatch we need the users to report it;
+-- can only print when char favs are toggled while the PetMatch GUI is visible, so no spam danger.
+function A.msg_petmatchAPI_changed()
+	if db.verbosityLevel < 0 then return end
+	addonprint(CLR.WARN() .. "PetMatch is loaded, but they changed the API; cannot refresh PetMatch's pet list. Plese report this message at https://github.com/tflo/PetWalker/issues")
+end
+
 --[[---------------------------------------------------------------------------
 Three big messages: Status, Low Pet Pool, and Help
 ---------------------------------------------------------------------------]]--

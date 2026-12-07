@@ -855,6 +855,28 @@ end
 
 local C_PetJournal_PetIsFavorite1, C_PetJournal_SetFavorite1, C_PetJournal_GetPetInfoByIndex1
 
+local function refresh_GUIpetlists(is_needed)
+	if not is_needed and not PetJournal:IsVisible() then return end
+	if A.petmatch_loaded then
+		if PetMatch and PetMatch.EventBus then
+			-- PetMatch uses its own custom event `PET_JOURNAL_UPDATED` for triggering updates.
+			PetMatch.EventBus:Fire('PET_JOURNAL_UPDATED')
+			debugprint '‹refresh_GUIpetlists()›: PetMatch updated'
+		else
+			-- Not a debugprint, as we rely on PetMatch users feedback.
+			A.msg_petmatchAPI_changed()
+		end
+	else
+		-- Should not be needed if PetMatch is loaded.
+		-- Despite the widget functions cleanup in 12.1.7, this is still functional;
+		-- but expect it to get removed soon.
+		-- https://www.townlong-yak.com/framexml/live/Blizzard_Collections/Shared/Blizzard_PetCollection.lua#243
+		PetJournal_UpdatePetList()
+		debugprint '‹refresh_GUIpetlists()›: PetJournal updated'
+	end
+end
+
+
 -- Largely unaltered code from NugMiniPet
 function A.cfavs_update()
 	debugprint '‹cfavs_update()› called'
@@ -869,7 +891,8 @@ function A.cfavs_update()
 			else
 				dbc.charFavs[petGUID] = nil
 			end
-			PetJournal_UpdatePetList()
+			-- Immediately update pet lists, and run whatever we run @ PET_JOURNAL_LIST_UPDATE
+			refresh_GUIpetlists(true)
 			A.PET_JOURNAL_LIST_UPDATE()
 		end
 		local gpi = C_PetJournal_GetPetInfoByIndex1
@@ -886,8 +909,11 @@ function A.cfavs_update()
 	_G.C_PetJournal.PetIsFavorite = C_PetJournal_PetIsFavorite
 	_G.C_PetJournal.SetFavorite = C_PetJournal_SetFavorite
 	_G.C_PetJournal.GetPetInfoByIndex = C_PetJournal_GetPetInfoByIndex
-	A.PET_JOURNAL_LIST_UPDATE() -- Do not remove this
-		PetJournal_UpdatePetList()
+
+	-- We have to do this here too because toggling cfavs triggers the function.
+	refresh_GUIpetlists()
+	A.PET_JOURNAL_LIST_UPDATE()
+
 	debugprint '‹cfavs_update()› completed'
 end
 
@@ -906,7 +932,7 @@ function A.create_cfavs_checkbox()
 		CreateFrame('CheckButton', 'PetWalkerCharFavsCheckbox', PetJournal, 'UICheckButtonTemplate')
 	btn:SetSize(26, 26)
 	btn:SetHitRectInsets(-2, -80, -2, -2)
-	if C_AddOns.IsAddOnLoaded 'PetMatch' then
+	if A.petmatch_loaded then
 		-- Positioning for the PetMatch GUI
 		btn:SetPoint('BOTTOMLEFT', PetJournal, 'BOTTOMLEFT', 330, 1)
 	else
