@@ -854,7 +854,7 @@ end
 ===========================================================================]]--
 
 local function refresh_GUIpetlists(is_needed)
-	if not is_needed and not PetJournal:IsVisible() then return end
+	if not is_needed and not (PetJournal and PetJournal:IsVisible()) then return end
 	if A.petmatch_loaded then
 		if PetMatch and PetMatch.EventBus then
 			-- PetMatch uses its own custom event `PET_JOURNAL_UPDATED` for triggering updates.
