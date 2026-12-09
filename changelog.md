@@ -4,6 +4,11 @@ To see all commits, including all alpha changes, [***go here***](https://github.
 
 ## Releases
 
+#### 3.2.1 (2026-12-09)
+
+- Make sure the char favs checkbox is always in sync. This got lost with the hook removal in 3.2.0.
+- Further optimize the char favs system: update the favorite-related global functions only when we actually toggle favs mode, not at every favs change or loading screen.
+
 #### 3.2.0 (2026-12-07)
 
 - Remove the old hook for the Pet Journal char favs checkbox, as it caused the checkbox to always hide after the recent 12.1.7 / Forever API changes.

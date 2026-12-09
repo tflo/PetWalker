@@ -1,6 +1,6 @@
 ## Interface: 120107, 16001
 ## Title: PetWalker
-## Version: 3.2.0
+## Version: 3.2.1
 ## Author: Mot (@6mot, @tflo)
 ## IconTexture: Interface/AddOns/PetWalker/icon.png
 ## Notes: Automatically re-summons your lost companion pet, or auto-summons a random or favorite one.
@@ -40,7 +40,7 @@ events.lua
 
 # License ======================================================================
 #
-# Copyright © 2022–2025 Thomas Floeren
+# Copyright © 2022–2026 Thomas Floeren
 #
 # This program is free software: you can redistribute it and/or modify it under
 # the terms of the GNU General Public License as published by the Free Software
