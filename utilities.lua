@@ -335,6 +335,10 @@ function A.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 		C_Timer.After(0.2, function()
 			-- Everything in hash_SlashCmdList is uppercase
 			local str = cmdstr:upper()
+			-- There are some smartass addons thet try to directly write to the hash_SlashCmdList.
+			-- Example: `hash_SlashCmdList["/tf"] = "TALENTSFOREVERBOOK"`
+			-- Apparently this triggers the game to clear and re-populate the list; so if at time
+			-- of checking our '/PW' key is nil because of that, it doesn't mean it has been overwritten.
 			if hash_SlashCmdList[str] ~= nil and hash_SlashCmdList[str] ~= cmdfunc then
 				hash_SlashCmdList[str] = cmdfunc
 				if db.verbosityLevel > 1 then
