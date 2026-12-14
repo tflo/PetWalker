@@ -332,10 +332,10 @@ function A.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 			A.reapply_slashprot()
 		end
 		-- Make sure everything is written
-		C_Timer.After(0.15, function()
+		C_Timer.After(0.2, function()
 			-- Everything in hash_SlashCmdList is uppercase
 			local str = cmdstr:upper()
-			if hash_SlashCmdList[str] ~= cmdfunc then
+			if hash_SlashCmdList[str] ~= nil and hash_SlashCmdList[str] ~= cmdfunc then
 				hash_SlashCmdList[str] = cmdfunc
 				if db.verbosityLevel > 1 then
 					A.addonprint(
