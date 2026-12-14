@@ -281,11 +281,11 @@ function A.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 		local backing_table = mt and mt.__index
 		if type(backing_table) == 'table' then
 			for name, _ in pairs(backing_table) do
-				local i = 1
+				local i = 0
 				while true do
-					local cmd = _G['SLASH_' .. name .. i]
-					if not cmd then break end
-					if cmd:lower() == cmdstr and name ~= addonstr then
+					local cmd = _G['SLASH_' .. name .. (i > 0 and i or '')]
+					if i > 0 and not cmd then break end
+					if cmd and cmd:lower() == cmdstr and name ~= addonstr then
 						tinsert(results, name)
 						break -- one hit per addon is enough
 					end
