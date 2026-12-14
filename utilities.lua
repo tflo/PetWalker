@@ -299,7 +299,9 @@ function A.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 		-- This returns the addon that is actually overwriting our slash cmd,
 		-- i.e. we do *not* get all conflicting addons:
 		-- print('PW TEST:', hash_ChatTypeInfoList[cmdstr:upper()]) -- test
-		return table.concat(results, ', ')
+		local results_str = table.concat(results, ', ')
+		results_str = results_str and results_str ~= '' and results_str or 'n/a'
+		return results_str
 	end
 
 	-- `_G.hash_SlashCmdList` exists at load time (contains only Blizz baseline commands);
@@ -338,7 +340,7 @@ function A.protect_slashcommand(cmdstr, addonstr, cmdfunc)
 				if db.verbosityLevel > 1 then
 					A.addonprint(
 						format(
-							"%sAnother addon tried to steal your %s slash command. %sThis should be fixed now; if your last command didn't work, please %s. Offending commands: %s.",
+							"%sAnother addon tried to steal your %s slash command. %sThis should be fixed now; if your last command didn't work, please %s. Clues to offending addons: %s.",
 							CLR.WARN(),
 							CLR.KEY(cmdstr),
 							CLR.TXT(),
