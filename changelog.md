@@ -4,6 +4,11 @@ To see all commits, including all alpha changes, [***go here***](https://github.
 
 ## Releases
 
+#### 3.2.2 (2026-12-14)
+
+- Avoid false positive “Another addon tried to steal your /pw slash command” warning messages at login.
+    - These were triggered by a certain Forever addon that tries to be extra-smart and writes a key directly to the game’s `hash_SlashCmdList` table. This doesn’t seem to have the desired effect (overwrite competing slash commands), but forces a re-indexing of the table, which then triggered the warning via our attached metatable.
+
 #### 3.2.1 (2026-12-09)
 
 - Make sure the char favs checkbox is always in sync. This got lost with the hook removal in 3.2.0.
