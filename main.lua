@@ -71,7 +71,6 @@ local time_responded_to_summoning_event = 0
 local throttle_min = 3
 local throttle = 0 --  throttle_min * 2
 -- local throttle_reason
-local bypass_throttle = false
 local savedpet_is_summonable = true
 local excluded_species = {
 -- Pet is vendor and the vendor ability goes on CD when summoned;
@@ -164,19 +163,20 @@ local function saved_pet_is_shoulderpet()
 end
 
 -- To be called from autoaction (and - testwise- from transitioncheck)
-local function stop_auto_summon(now)
+local function stop_auto_summon(now, reset_throttle)
+	now = now or time()
+	throttle = max(throttle, throttle_min)
 
 	-- Base/existing throttle
 
-	if not bypass_throttle then
-		throttle = max(throttle, throttle_min)
-		now = now or time()
+	if not reset_throttle then
 		if now - time_responded_to_summoning_event < throttle then
 			debugprint('‹stop_auto_summon()›: existing throttle found:', throttle)
 			return true
 		end
-		time_responded_to_summoning_event, throttle = now, 0
 	end
+
+	time_responded_to_summoning_event, throttle = now, 0
 
 	-- Prevent summoning and add extra throttle
 	-- TODO: Make some of these throttles event-toggled:
@@ -385,9 +385,9 @@ end
 	restore a lost pet, or summon a new one (if the timer is set and due).
 ---------------------------------------------------------------------------]]--
 
-function A.autoaction()
+function A.autoaction(reset_throttle)
 	local now = time()
-	if stop_auto_summon(now) then return end
+	if stop_auto_summon(now, reset_throttle) then return end
 	if db.newPetTimer ~= 0 then
 		if A.remaining_timer(now) == 0 then
 			A.debugprint_pet '‹autoaction()› calls ‹new_pet()›'

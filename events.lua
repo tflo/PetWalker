@@ -162,10 +162,12 @@ local function PLAYER_MOUNT_DISPLAY_CHANGED()
 	-- Let's try it with a little delay
 	if USE_DELAY_PMDC then
 		A.debugprint 'Triggered (delayed) by "PLAYER_MOUNT_DISPLAY_CHANGED"'
-		C_Timer_After(DELAY_PMDC, A.autoaction)
+		C_Timer_After(DELAY_PMDC, function()
+			A.autoaction(true)
+		end)
 	else
 		A.debugprint 'Triggered by "PLAYER_MOUNT_DISPLAY_CHANGED"'
-		A.autoaction()
+		A.autoaction(true)
 	end
 end
 
