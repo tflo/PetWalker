@@ -4,6 +4,12 @@ To see all commits, including all alpha changes, [***go here***](https://github.
 
 ## Releases
 
+#### 3.3.0 (2026-12-15)
+- Allow certain events to reset an existing throttle timer from the last summoning attempt:
+    - This should fix [issue 40](https://github.com/tflo/PetWalker/issues/40): If you are in a taxi and hurried, you can now hold down your movement key right *before* landing, and PW will still correctly re-summon your pet when you actually exit the taxi. (You can also start holding it down 2 minutes before landing, it doesn’t matter.)
+    - Before the change, this didn’t work because PLAYER_STARTED_MOVING can fire also in a taxi, and so start a throttle that still could be active when landing, which prevented the expected re-summoning.
+- This has not yet been tested in Forever, but I expect it to work the same there.
+
 #### 3.2.2 (2026-12-14)
 
 - Avoid false positive “Another addon tried to steal your /pw slash command” warning messages at login.
