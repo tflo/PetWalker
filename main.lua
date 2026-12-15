@@ -603,14 +603,15 @@ function A.transitioncheck(checks_done)
 	-- Don't do `new_pet` here.
 	-- Just do verifications and `savepet`, and pass to `autoaction`.
 
-	if not checks_done and stop_auto_summon() then
+	local now = time()
+	if not checks_done and stop_auto_summon(now, true) then
 		debugprint(
 			'‹transitioncheck()› stopped by ‹stop_auto_summon()›; ‹pet_verified›:',
 			A.pet_verified
 		)
 		return
 	end
-	local now = time()
+
 	--[[ If toon starts moving immediately after transition, then `restore_pet`
 	might come before us. Also prevents redundant run in case we use both events
 	NEW_AREA and ENTERING_WORLD. ]]
