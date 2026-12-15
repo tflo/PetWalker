@@ -160,6 +160,11 @@ end
 local function PLAYER_MOUNT_DISPLAY_CHANGED()
 	-- This can lead to a summoning conflict *if* the game itself re-summons the pet after dismounting
 	-- Let's try it with a little delay
+	-- Note that this fires also when exiting a taxi.
+
+	-- `autoaction(true) because pressing a movement key in taxi fires PLAYER_STARTED_MOVING,
+	-- i.e. when landing we might end up in a throttle; so let's reset any throttle.
+	-- See https://github.com/tflo/PetWalker/issues/40
 	if USE_DELAY_PMDC then
 		A.debugprint 'Triggered (delayed) by "PLAYER_MOUNT_DISPLAY_CHANGED"'
 		C_Timer_After(DELAY_PMDC, function()

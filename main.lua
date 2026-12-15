@@ -171,9 +171,12 @@ local function stop_auto_summon(now, reset_throttle)
 
 	if not reset_throttle then
 		if now - time_responded_to_summoning_event < throttle then
-			debugprint('‹stop_auto_summon()›: existing throttle found:', throttle)
+			debugprint('‹stop_auto_summon()›: existing throttle (', throttle, ') stopped summoning')
 			return true
 		end
+		-- debugprint('‹stop_auto_summon()›: existing throttle (', throttle, ') expired; doing checks')
+	else
+		debugprint('‹stop_auto_summon()›: existing throttle (', throttle, ') RESET; doing checks')
 	end
 
 	time_responded_to_summoning_event, throttle = now, 0
@@ -570,6 +573,7 @@ end
 -- A.auto_toggle
 
 function A.transitioncheck(checks_done)
+	-- What we mean with `checks_done` are the chacks from `stop_auto_summon`.
 	if not checks_done then
 		if A.is_initial_login then
 			A.saved_pet_summonability_check()
