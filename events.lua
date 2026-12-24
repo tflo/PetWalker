@@ -45,9 +45,13 @@ local MONITORED_ADDONS = {
 	['Blizzard_Collections'] = true,
 }
 
+-- Collections may already be loaded or finish loading
+-- before our own ADDON_LOADED event. Wait for both before detaching.
+local walker_ready = false
 local function ADDON_LOADED(addon)
 	if not MONITORED_ADDONS[addon] then return end
 	if addon == MYNAME then
+		walker_ready = true
 		A.time_newpet_success = time() - (db.newPetTimer - db.remainingTimer)
 
 		-- The summon events are now registered with transitioncheck or delayed after PLAYER_ENTERING_WORLD
@@ -60,8 +64,9 @@ local function ADDON_LOADED(addon)
 			A.pet_verified = false
 		end)
 
-	elseif addon == 'Blizzard_Collections' then
-		-- This should come after all 3rd-party addons, so safe to stop here.
+	end
+	if walker_ready and (addon == 'Blizzard_Collections' or
+		(PetJournal and C_AddOns.IsAddOnLoaded('Blizzard_Collections'))) then
 		A.events:UnregisterEvent 'ADDON_LOADED'
 		--[[ -- Currently disabled due to DF changes
 		for i, btn in ipairs(PetJournal.listScroll.buttons) do
