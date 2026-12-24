@@ -446,7 +446,9 @@ local function get_charfavs_for_status()
 	local tab_links, count = {}, 0
 	for id, _ in pairs(dbc.charFavs) do
 		count = count + 1
-		tinsert(tab_links, C_PetJournal_GetBattlePetLink(id))
+		-- Links can be unavailable while the journal loads.
+		local link = C_PetJournal_GetBattlePetLink(id)
+		if link then tinsert(tab_links, link) end
 	end
 	local str_links = table.concat(tab_links, ' ')
 	return count, str_links
