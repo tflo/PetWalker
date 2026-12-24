@@ -316,7 +316,14 @@ TODO: Rework this function:
 - A nil at index 2 will stop the iteration! --> done
 See https://github.com/tflo/PetWalker/issues/28
 ]]
+local function rotating_char_favorites()
+	return db.favsOnly and dbc.charFavsEnabled and db.newPetTimer > 0
+end
+
 function A.saved_pet_summonability_check() --- After login
+	-- The first transition below checks this character's pet. Never copy a
+	-- global recent into an empty character history while rotating favorites.
+	if rotating_char_favorites() then return end
 	local priorities, perchar = {}, nil
 
 	if dbc.charFavsEnabled then
@@ -420,6 +427,10 @@ function A.restore_pet()
 	local savedpet
 	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	savedpet = this_db.recentPets[1]
+	if not savedpet and rotating_char_favorites() then
+		-- Blizzard's random fallback ignores per-character favorites.
+		return A.new_pet(now, false)
+	end
 	time_restore_pet = now
 	if savedpet then
 		debugprint '‹restore_pet()› restored saved pet'
@@ -572,6 +583,7 @@ end
 -- A.instance_toggle
 -- A.auto_toggle
 
+local first_transition = true
 function A.transitioncheck(checks_done)
 	-- What we mean with `checks_done` are the chacks from `stop_auto_summon`.
 	if not checks_done then
@@ -626,8 +638,6 @@ function A.transitioncheck(checks_done)
 	-- TODO: leverage nopet_instance() to get the instance ID
 	A.current_zone = C_Map_GetBestMapForUnit 'player'
 	local savedpet
-	-- This shouldn't be necessary here, as we call it at load time and when favs mode is changed.
-	-- if not on_favsmode_set_done then A.on_favsmode_set() end
 	local actpet = C_PetJournal_GetSummonedPetGUID()
 	local this_db = dbc.charFavsEnabled and db.favsOnly and dbc or db
 	if not actpet or actpet ~= this_db.recentPets[1] then savedpet = this_db.recentPets[1] end
@@ -636,7 +646,22 @@ function A.transitioncheck(checks_done)
 			savedpet = this_db.recentPets[2]
 		end
 	end
-	if savedpet and savedpet_is_summonable then
+	-- A previous All Pets session can leave an unrelated pet out on login.
+	-- Only check on entry so explicit summons later in play still work.
+	local pick_favorite = false
+	if first_transition and rotating_char_favorites() then
+		local last = savedpet or actpet
+		if not last or not dbc.charFavs[last] or is_excluded_by_id(last) or not is_pet_summonable(last) then
+			savedpet = nil
+			pick_favorite = not dbc.charFavs[actpet]
+		end
+	end
+	if pick_favorite then
+		A.new_pet(now, false)
+		-- Keep login pending if the journal is still empty or we hit the
+		-- startup throttle. The existing movement handler will retry.
+		if not A.pet_verified then return end
+	elseif savedpet and savedpet_is_summonable then
 		debugprint '‹transitioncheck()› restores saved pet'
 		A.set_sum_msg_to_transcheck(savedpet)
 		A.summon_pet(savedpet, false)
@@ -650,6 +675,7 @@ function A.transitioncheck(checks_done)
 	-- TODO: Do we still need this timestamp?
 	time_restore_pet = now
 	--[[ This is not 100% reliable here, but should do the trick most of the time. ]]
+	first_transition = false
 	A.pet_verified, savedpet_is_summonable = true, true
 	-- Because we are unregistering now with every type of PLAYER_ENTERING_WORLD
 	-- HACK: Called separately after entering world, bc of the possible early return
@@ -741,16 +767,15 @@ end
 	pools without changing his favorites.
 ===========================================================================]]--
 
-local function clean_charfavs()
-	local count, link = 0, nil
-	for id, _ in pairs(dbc.charFavs) do
-		link = C_PetJournal_GetBattlePetLink(id)
-		if not link then
-			dbc.charFavs[id] = nil
-			count = count + 1
-		end
-	end
-	if count > 0 then A.msg_removed_invalid_id(count) end
+-- The Collections UI can load after the first summon (or never load).
+-- Use its filtered rows, but decide membership from the saved GUID set
+-- independently of whether on_favsmode_set has installed the UI wrappers.
+-- A missing item link during login is not evidence of pet deletion. Only
+-- visible, owned entries can enter the pool, so stale GUIDs are harmless.
+local function pool_entry(idx)
+	local id, species, _, _, _, favorite = C_PetJournal_GetPetInfoByIndex(idx)
+	if dbc.charFavsEnabled then favorite = dbc.charFavs[id] end
+	return id, species, favorite
 end
 
 local function can_add_to_pool(species_id, pet_id)
@@ -760,7 +785,6 @@ end
 function A.initialize_pool(rerun)
 	local pet_pool, pet_pool_favs, pet_pool_other = {}, {}, {}
 	debugprint('‹initialize_pool()› called; rerun:', rerun)
-	clean_charfavs()
 	local now = time()
 	local can_send_warning = now - time_pool_msg > 90 and db.newPetTimer ~= 0
 	local idx = 1
@@ -768,7 +792,7 @@ function A.initialize_pool(rerun)
 		-- "Favs Only"
 		pet_pool_favs, pet_pool_other = nil, nil
 		while true do
-			local pet_id, species_id, _, _, _, favorite = C_PetJournal_GetPetInfoByIndex(idx)
+			local pet_id, species_id, favorite = pool_entry(idx)
 			if not pet_id then break end
 			if favorite and can_add_to_pool(species_id, pet_id) then
 				table.insert(pet_pool, pet_id)
@@ -788,7 +812,7 @@ function A.initialize_pool(rerun)
 		-- "Regulars Only"
 		pet_pool_favs, pet_pool_other = nil, nil
 		while true do
-			local pet_id, species_id, _, _, _, favorite = C_PetJournal_GetPetInfoByIndex(idx)
+			local pet_id, species_id, favorite = pool_entry(idx)
 			if not pet_id then break end
 			if not favorite and can_add_to_pool(species_id, pet_id) then
 				table.insert(pet_pool, pet_id)
@@ -798,7 +822,7 @@ function A.initialize_pool(rerun)
 	else
 		-- "Mixed", two pools
 		while true do
-			local pet_id, species_id, _, _, _, favorite = C_PetJournal_GetPetInfoByIndex(idx)
+			local pet_id, species_id, favorite = pool_entry(idx)
 			if not pet_id then break end
 			if can_add_to_pool(species_id, pet_id) then
 				if favorite then
@@ -823,6 +847,14 @@ function A.initialize_pool(rerun)
 	end
 
 	if pet_pool and #pet_pool < 1 then
+		if db.favsOnly then
+			-- An empty journal, restrictive search or alt without stars must
+			-- never overwrite the account-wide selection or rotation timer.
+			-- Drop any old All Pets cache and retry on the next request.
+			A.pet_pool, A.pet_pool_favs, A.pet_pool_other = {}, nil, nil
+			A.pool_initialized = false
+			return
+		end
 		if rerun then
 			if db.newPetTimer ~= 0 then
 				db.newPetTimer = 0
@@ -833,10 +865,6 @@ function A.initialize_pool(rerun)
 				time_pool_msg = now
 			end
 		else
-			if db.favsOnly ~= false then
-				db.favsOnly = false
-				db.favsOnly_reset_by_pw = true
-			end
 			if db.favsProbability ~= 1 then
 				db.favsProbability = 1
 				db.favsProbability_reset_by_pw = true
